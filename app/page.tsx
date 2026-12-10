@@ -132,6 +132,18 @@ export default function Home() {
               ? "Mock wallets only. Nothing is signed or sent."
               : "Throwaway keypairs are held in this tab only and are lost on refresh. Devnet SOL has no value."}
           </p>
+          {mode === "devnet" && wallets.length > 0 && (
+            <p className="note">
+              The public faucet API is closed, so fund the <b>creator</b> wallet by hand:{" "}
+              <code style={{ wordBreak: "break-all" }}>{wallets[0].address}</code> needs about{" "}
+              <b>{(Math.ceil(((walletCount - 1) * (solEach + 0.01) + 0.05) * 100) / 100).toFixed(2)} devnet SOL</b>{" "}
+              from{" "}
+              <a href="https://faucet.solana.com" target="_blank" rel="noreferrer" style={{ color: "var(--accent)" }}>
+                faucet.solana.com
+              </a>
+              . The tool sends the rest to the other wallets. Don't refresh the page, or these keys are lost.
+            </p>
+          )}
         </section>
 
         <section className="panel wide">

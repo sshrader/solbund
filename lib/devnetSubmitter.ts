@@ -112,23 +112,55 @@ export class DevnetSubmitter implements Submitter {
     if (!creatorW || !creator) return fail("Generate wallets first.");
     const buyers = wallets.filter((w) => w.role === "bundle");
 
-    // 1. Fund wallets from the devnet faucet.
-    onEvent({ type: "step", label: "Requesting devnet airdrops (can be slow or rate-limited)" });
-    const funded = new Set<string>();
-    for (const w of [creatorW, ...buyers]) {
-      const kp = this.keys.get(w.id)!;
-      const need = w.role === "creator" ? CREATOR_SOL : w.solAllocation + FEE_BUFFER_SOL;
+    // 1. Make sure the creator wallet holds enough devnet SOL, then fan it out.
+    // The public RPC faucet is often closed, so we try one airdrop and otherwise
+    // ask the user to fund the creator wallet at https://faucet.solana.com.
+    onEvent({ type: "step", label: "Checking creator wallet balance" });
+    const needed =
+      CREATOR_SOL + buyers.reduce((a, w) => a + w.solAllocation + FEE_BUFFER_SOL, 0);
+    const neededLamports = Math.ceil(needed * LAMPORTS_PER_SOL);
+    let balance = await this.connection.getBalance(creator.publicKey);
+    if (balance < neededLamports) {
       try {
-        await this.airdrop(kp.publicKey, need);
-        funded.add(w.id);
-        onEvent({ type: "wallet", wallet: { ...w, status: "funded" } });
-      } catch (err) {
-        onEvent({ type: "wallet", wallet: { ...w, status: "failed" } });
-        fail(`Airdrop failed for ${w.address.slice(0, 4)}…: ${(err as Error).message}`);
+        await this.airdrop(creator.publicKey, needed);
+      } catch {
+        /* faucet closed or rate-limited: fall through to manual funding */
       }
-      await sleep(500);
+      balance = await this.connection.getBalance(creator.publicKey);
     }
-    if (!funded.has(creatorW.id)) return fail("Creator wallet could not be funded. Stopping.");
+    if (balance < neededLamports) {
+      return fail(
+        `Creator wallet needs about ${needed.toFixed(3)} devnet SOL (has ${(balance / LAMPORTS_PER_SOL).toFixed(3)}). ` +
+          `Send it at https://faucet.solana.com to ${creatorW.address}, then click Launch again. Don't refresh the page.`
+      );
+    }
+    onEvent({ type: "wallet", wallet: { ...creatorW, status: "funded" } });
+
+    onEvent({ type: "step", label: "Distributing SOL to bundle wallets" });
+    const funded = new Set<string>([creatorW.id]);
+    for (let i = 0; i < buyers.length; i += 8) {
+      const chunk = buyers.slice(i, i + 8);
+      try {
+        const tx = new Transaction();
+        for (const w of chunk) {
+          tx.add(
+            SystemProgram.transfer({
+              fromPubkey: creator.publicKey,
+              toPubkey: this.keys.get(w.id)!.publicKey,
+              lamports: Math.round((w.solAllocation + FEE_BUFFER_SOL) * LAMPORTS_PER_SOL),
+            })
+          );
+        }
+        await this.sendOne(tx, [creator]);
+        for (const w of chunk) {
+          funded.add(w.id);
+          onEvent({ type: "wallet", wallet: { ...w, status: "funded" } });
+        }
+      } catch (err) {
+        for (const w of chunk) onEvent({ type: "wallet", wallet: { ...w, status: "failed" } });
+        fail(`Funding transfer failed: ${(err as Error).message}`);
+      }
+    }
 
     // 2. Create the mint and mint the full supply to the creator.
     onEvent({ type: "step", label: `Creating mint for ${token.symbol}` });
