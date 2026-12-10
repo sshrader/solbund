@@ -156,7 +156,19 @@ export default function Home() {
               {log.map((l, i) => <li key={i}>{l}</li>)}
             </ol>
           )}
-          {mint && <p className="note">Mock mint: <code>{mint}</code></p>}
+          {mint && (
+            <p className="note">
+              {mode === "mock" ? "Mock mint" : "Mint"}: <code style={{ wordBreak: "break-all" }}>{mint}</code>
+              {mode === "devnet" && (
+                <>
+                  {" · "}
+                  <a href={`https://explorer.solana.com/address/${mint}?cluster=devnet`} target="_blank" rel="noreferrer" style={{ color: "var(--accent)" }}>
+                    view on Explorer
+                  </a>
+                </>
+              )}
+            </p>
+          )}
           {wallets.length > 0 && (
             <table style={{ marginTop: 12 }}>
               <thead>
