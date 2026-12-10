@@ -155,7 +155,10 @@ export default function Home() {
     <>
       <header>
         <h1>solbund</h1>
-        <a href="/analyze" style={{ color: "var(--accent)" }}>Analyze a mint →</a>
+        <span style={{ display: "flex", gap: 16 }}>
+          <a href="/launchlab" style={{ color: "var(--accent)" }}>LaunchLab (devnet) →</a>
+          <a href="/analyze" style={{ color: "var(--accent)" }}>Analyze a mint →</a>
+        </span>
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
           <select
             value={mode}
