@@ -60,7 +60,7 @@ export default function Home() {
     if (mode !== "mock") {
       try {
         sessionStorage.setItem(
-          `solbund:${mode}`,
+          "solbund:wallets",
           JSON.stringify({ wallets: ws, keys: s.exportKeys?.() })
         );
       } catch {
@@ -73,7 +73,7 @@ export default function Home() {
   useEffect(() => {
     if (mode === "mock") return;
     try {
-      const saved = sessionStorage.getItem(`solbund:${mode}`);
+      const saved = sessionStorage.getItem("solbund:wallets");
       if (!saved) return;
       const { wallets: ws, keys } = JSON.parse(saved);
       (async () => {
