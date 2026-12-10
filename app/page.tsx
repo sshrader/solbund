@@ -137,7 +137,7 @@ export default function Home() {
         <section className="panel wide">
           <h2>3 · Run</h2>
           <button onClick={launch} disabled={running || !wallets.length}>
-            {running ? "Running…" : "Launch (simulated)"}
+            {running ? "Running…" : mode === "mock" ? "Launch (simulated)" : "Launch on devnet"}
           </button>
           {log.length > 0 && (
             <ol className="log" style={{ marginTop: 12 }}>
