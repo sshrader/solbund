@@ -1,0 +1,160 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { NETWORK } from "@/lib/config";
+import { MockSubmitter } from "@/lib/mockSubmitter";
+import type { BundleWallet, TokenParams } from "@/lib/submitter";
+
+// Phase 1: everything below runs against MockSubmitter (no chain).
+const submitter = new MockSubmitter();
+const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
+
+export default function Home() {
+  const [token, setToken] = useState<TokenParams>({
+    name: "Test Coin",
+    symbol: "TEST",
+    description: "",
+    supply: 1_000_000_000,
+  });
+  const [walletCount, setWalletCount] = useState(5);
+  const [solEach, setSolEach] = useState(0.5);
+  const [wallets, setWallets] = useState<BundleWallet[]>([]);
+  const [log, setLog] = useState<string[]>([]);
+  const [mint, setMint] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+
+  const totalSol = useMemo(() => walletCount * solEach, [walletCount, solEach]);
+
+  async function generate() {
+    setMint(null);
+    setLog([]);
+    setWallets(await submitter.createWallets(walletCount, solEach));
+  }
+
+  async function launch() {
+    if (!wallets.length) return;
+    setRunning(true);
+    setMint(null);
+    setLog([]);
+    await submitter.launch(token, wallets, (e) => {
+      if (e.type === "step") setLog((l) => [...l, e.label]);
+      if (e.type === "wallet")
+        setWallets((ws) => ws.map((w) => (w.id === e.wallet.id ? e.wallet : w)));
+      if (e.type === "done") {
+        setMint(e.mint);
+        setLog((l) => [...l, "Done"]);
+      }
+    });
+    setRunning(false);
+  }
+
+  const bought = wallets.filter((w) => w.tokens);
+  const heldTotal = bought.reduce((a, w) => a + (w.tokens ?? 0), 0);
+
+  return (
+    <>
+      <header>
+        <h1>solbund</h1>
+        <span className="badge">{NETWORK} · simulated</span>
+      </header>
+      <main>
+        <section className="panel">
+          <h2>1 · Token</h2>
+          <div className="row">
+            <label>Name
+              <input value={token.name} onChange={(e) => setToken({ ...token, name: e.target.value })} />
+            </label>
+            <label>Symbol
+              <input value={token.symbol} onChange={(e) => setToken({ ...token, symbol: e.target.value.toUpperCase() })} />
+            </label>
+          </div>
+          <label>Description
+            <textarea rows={3} value={token.description} onChange={(e) => setToken({ ...token, description: e.target.value })} />
+          </label>
+          <label>Total supply
+            <input type="number" value={token.supply} onChange={(e) => setToken({ ...token, supply: Number(e.target.value) })} />
+          </label>
+        </section>
+
+        <section className="panel">
+          <h2>2 · Wallets</h2>
+          <div className="row">
+            <label>Number of wallets
+              <input type="number" min={1} max={20} value={walletCount} onChange={(e) => setWalletCount(Math.max(1, Math.min(20, Number(e.target.value))))} />
+            </label>
+            <label>SOL per wallet
+              <input type="number" step={0.1} min={0} value={solEach} onChange={(e) => setSolEach(Number(e.target.value))} />
+            </label>
+          </div>
+          <div className="stats">
+            <div className="stat"><b>{walletCount}</b><span>wallets</span></div>
+            <div className="stat"><b>{totalSol.toFixed(2)}</b><span>total test SOL</span></div>
+            <div className="stat"><b>{(walletCount * 0.000005).toFixed(6)}</b><span>est. fees (SOL)</span></div>
+          </div>
+          <button className="secondary" onClick={generate} disabled={running}>Generate wallets</button>
+          <p className="note">Mock wallets only. Nothing is signed or sent.</p>
+        </section>
+
+        <section className="panel wide">
+          <h2>3 · Run</h2>
+          <button onClick={launch} disabled={running || !wallets.length}>
+            {running ? "Running…" : "Launch (simulated)"}
+          </button>
+          {log.length > 0 && (
+            <ol className="log" style={{ marginTop: 12 }}>
+              {log.map((l, i) => <li key={i}>{l}</li>)}
+            </ol>
+          )}
+          {mint && <p className="note">Mock mint: <code>{mint}</code></p>}
+          {wallets.length > 0 && (
+            <table style={{ marginTop: 12 }}>
+              <thead>
+                <tr><th>Wallet</th><th>Role</th><th>SOL</th><th>Status</th><th>Slot</th></tr>
+              </thead>
+              <tbody>
+                {wallets.map((w) => (
+                  <tr key={w.id}>
+                    <td><code>{short(w.address)}</code></td>
+                    <td><span className={`tag ${w.role}`}>{w.role}</span></td>
+                    <td>{w.solAllocation}</td>
+                    <td className={`st-${w.status}`}>{w.status}</td>
+                    <td>{w.slot ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+
+        <section className="panel wide">
+          <h2>4 · Holders</h2>
+          {bought.length === 0 ? (
+            <p className="note">Run a launch to see the distribution. Creator and bundle wallets are always labelled.</p>
+          ) : (
+            <table>
+              <thead><tr><th>Wallet</th><th>Role</th><th>Tokens</th><th>% of supply</th><th /></tr></thead>
+              <tbody>
+                {bought.map((w) => {
+                  const pct = ((w.tokens ?? 0) / token.supply) * 100;
+                  return (
+                    <tr key={w.id}>
+                      <td><code>{short(w.address)}</code></td>
+                      <td><span className={`tag ${w.role}`}>{w.role}</span></td>
+                      <td>{(w.tokens ?? 0).toLocaleString()}</td>
+                      <td>{pct.toFixed(2)}%</td>
+                      <td style={{ width: "30%" }}><div className="bar"><div style={{ width: `${Math.min(100, pct * 5)}%` }} /></div></td>
+                    </tr>
+                  );
+                })}
+                <tr>
+                  <td colSpan={3}><b>Held by tool wallets</b></td>
+                  <td colSpan={2}><b>{((heldTotal / token.supply) * 100).toFixed(2)}%</b></td>
+                </tr>
+              </tbody>
+            </table>
+          )}
+        </section>
+      </main>
+    </>
+  );
+}
