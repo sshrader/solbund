@@ -14,6 +14,7 @@ export default function Home() {
     symbol: "TEST",
     description: "",
     supply: 1_000_000_000,
+    buyCapPct: 10,
   });
   const [walletCount, setWalletCount] = useState(5);
   const [solEach, setSolEach] = useState(0.5);
@@ -22,6 +23,7 @@ export default function Home() {
   const [mint, setMint] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [mode, setMode] = useState<Mode>("mock");
+  const [ack, setAck] = useState(false);
   const submitterRef = useRef<Submitter | null>(null);
 
   const totalSol = useMemo(() => walletCount * solEach, [walletCount, solEach]);
@@ -147,6 +149,19 @@ export default function Home() {
           <label>Total supply
             <input type="number" value={token.supply} onChange={(e) => setToken({ ...token, supply: Number(e.target.value) })} />
           </label>
+          <label>Creator-side buy cap (% of supply, max 20)
+            <input
+              type="number"
+              min={0}
+              max={20}
+              value={token.buyCapPct}
+              onChange={(e) => setToken({ ...token, buyCapPct: Math.max(0, Math.min(20, Number(e.target.value))) })}
+            />
+          </label>
+          <p className="note">
+            The most the bundle wallets may buy at launch. It is shown on the public coin page, which
+            lists the creator and launch bundle wallets and what share of supply they hold.
+          </p>
         </section>
 
         <section className="panel">
@@ -186,7 +201,18 @@ export default function Home() {
 
         <section className="panel wide">
           <h2>3 · Run</h2>
-          <button onClick={launch} disabled={running || !wallets.length}>
+          {mode !== "mock" && (
+            <label style={{ display: "flex", gap: 8, alignItems: "center", color: "var(--text)" }}>
+              <input
+                type="checkbox"
+                style={{ width: "auto", margin: 0 }}
+                checked={ack}
+                onChange={(e) => setAck(e.target.checked)}
+              />
+              I understand the creator and bundle wallets are disclosed on this token's public coin page.
+            </label>
+          )}
+          <button onClick={launch} disabled={running || !wallets.length || (mode !== "mock" && !ack)}>
             {running ? "Running…" : mode === "mock" ? "Launch (simulated)" : mode === "devnet" ? "Launch on devnet" : "Launch Jito bundle (testnet)"}
           </button>
           {log.length > 0 && (

@@ -8,6 +8,8 @@ export type TokenParams = {
   symbol: string;
   description: string;
   supply: number;
+  // Max share of supply (percent) that bundle wallets may buy at launch. Capped in the UI.
+  buyCapPct: number;
 };
 
 export type BundleWallet = {

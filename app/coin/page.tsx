@@ -68,6 +68,11 @@ function Coin() {
                 (creator <b>{report.creatorPct.toFixed(1)}%</b>, launch bundle{" "}
                 <b>{report.bundlePct.toFixed(1)}%</b>).
               </p>
+              <p>
+                <b>In plain terms:</b> the creator and launch bundle wallets above belong to the
+                creator. They are not independent buyers, so their purchases are not outside demand
+                for this token.
+              </p>
               <div className="stats">
                 <div className="stat"><b>{report.creatorPct.toFixed(1)}%</b><span>creator</span></div>
                 <div className="stat"><b>{report.bundlePct.toFixed(1)}%</b><span>launch bundle wallets</span></div>

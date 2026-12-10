@@ -220,7 +220,7 @@ export class DevnetSubmitter implements Submitter {
     // 3. Build one atomic buy transaction per bundle wallet, then send them together.
     onEvent({ type: "step", label: "Submitting buys" });
     const totalSol = buyers.reduce((a, w) => a + w.solAllocation, 0) || 1;
-    const soldBudget = token.supply * SOLD_FRACTION;
+    const soldBudget = token.supply * (token.buyCapPct / 100);
     const { blockhash, lastValidBlockHeight } =
       await this.connection.getLatestBlockhash("confirmed");
 

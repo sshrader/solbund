@@ -17,7 +17,7 @@ import {
   getAssociatedTokenAddressSync,
   getMinimumBalanceForRentExemptMint,
 } from "@solana/spl-token";
-import { DECIMALS, DevnetSubmitter, SOLD_FRACTION, raw } from "./devnetSubmitter";
+import { DECIMALS, DevnetSubmitter, raw } from "./devnetSubmitter";
 import type { BundleWallet, RunEvent, TokenParams } from "./submitter";
 
 const TIP_LAMPORTS = 10_000; // Jito minimum is 1,000; testnet needs little
@@ -109,7 +109,7 @@ export class JitoSubmitter extends DevnetSubmitter {
     mintTx.sign(creator, mintKp);
 
     const totalSol = included.reduce((a, w) => a + w.solAllocation, 0) || 1;
-    const soldBudget = token.supply * SOLD_FRACTION;
+    const soldBudget = token.supply * (token.buyCapPct / 100);
     const prepared = included.map((w, i) => {
       const kp = this.keys.get(w.id)!;
       const tokens = Math.floor((w.solAllocation / totalSol) * soldBudget);

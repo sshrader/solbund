@@ -50,7 +50,7 @@ export class MockSubmitter implements Submitter {
           ...w,
           status: "bought",
           slot,
-          tokens: Math.round((w.solAllocation / totalSol) * token.supply * 0.2),
+          tokens: Math.round((w.solAllocation / totalSol) * token.supply * (token.buyCapPct / 100)),
         },
       });
     }
