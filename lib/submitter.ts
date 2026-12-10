@@ -27,6 +27,9 @@ export type RunEvent =
   | { type: "done"; mint: string };
 
 export interface Submitter {
+  // Optional: lets the UI keep throwaway keys across a page refresh (sessionStorage).
+  exportKeys?(): Record<string, number[]>;
+  importKeys?(data: Record<string, number[]>): void;
   createWallets(count: number, solEach: number): Promise<BundleWallet[]>;
   launch(
     token: TokenParams,

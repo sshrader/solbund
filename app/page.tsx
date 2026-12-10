@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { NETWORK } from "@/lib/config";
 import { MockSubmitter } from "@/lib/mockSubmitter";
 import type { BundleWallet, Submitter, TokenParams } from "@/lib/submitter";
@@ -53,8 +53,39 @@ export default function Home() {
     setMint(null);
     setLog([]);
     const s = await getSubmitter();
-    setWallets(await s.createWallets(walletCount, solEach));
+    const ws = await s.createWallets(walletCount, solEach);
+    setWallets(ws);
+    // Throwaway test keys only: keep them across refreshes in this tab so funded
+    // wallets aren't lost. Cleared when the tab closes. Never used in mock mode.
+    if (mode !== "mock") {
+      try {
+        sessionStorage.setItem(
+          `solbund:${mode}`,
+          JSON.stringify({ wallets: ws, keys: s.exportKeys?.() })
+        );
+      } catch {
+        /* storage unavailable */
+      }
+    }
   }
+
+  // Restore wallets (and their keys) after a refresh or when switching modes.
+  useEffect(() => {
+    if (mode === "mock") return;
+    try {
+      const saved = sessionStorage.getItem(`solbund:${mode}`);
+      if (!saved) return;
+      const { wallets: ws, keys } = JSON.parse(saved);
+      (async () => {
+        const s = await getSubmitter();
+        s.importKeys?.(keys);
+        setWallets(ws);
+      })();
+    } catch {
+      /* ignore corrupt or missing storage */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
 
   async function launch() {
     if (!wallets.length) return;

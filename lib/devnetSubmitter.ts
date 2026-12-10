@@ -50,6 +50,19 @@ export class DevnetSubmitter implements Submitter {
     this.connection = new Connection(rpcUrl || clusterApiUrl(cluster), "confirmed");
   }
 
+  exportKeys(): Record<string, number[]> {
+    return Object.fromEntries(
+      [...this.keys].map(([id, kp]) => [id, Array.from(kp.secretKey)])
+    );
+  }
+
+  importKeys(data: Record<string, number[]>) {
+    this.keys.clear();
+    for (const [id, arr] of Object.entries(data)) {
+      this.keys.set(id, Keypair.fromSecretKey(Uint8Array.from(arr)));
+    }
+  }
+
   async createWallets(count: number, solEach: number): Promise<BundleWallet[]> {
     this.keys.clear();
     return Array.from({ length: count }, (_, i) => {
