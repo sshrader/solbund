@@ -24,6 +24,10 @@ export default function Home() {
   const [running, setRunning] = useState(false);
   const [mode, setMode] = useState<Mode>("mock");
   const [ack, setAck] = useState(false);
+  const [logo, setLogo] = useState<string | null>(null);
+  const [accessCode, setAccessCode] = useState("");
+  const [metaUri, setMetaUri] = useState("");
+  const [metaMsg, setMetaMsg] = useState("");
   const submitterRef = useRef<Submitter | null>(null);
 
   const totalSol = useMemo(() => walletCount * solEach, [walletCount, solEach]);
@@ -49,6 +53,42 @@ export default function Home() {
     setWallets([]);
     setLog([]);
     setMint(null);
+  }
+
+  // Crops the picked image to a 512 px square PNG in the browser (the server only accepts PNG).
+  function onLogo(file?: File) {
+    if (!file) return;
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const size = 512;
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const s = Math.min(img.width, img.height);
+      c.getContext("2d")!.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      setLogo(c.toDataURL("image/png"));
+      setMetaUri("");
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  }
+
+  async function saveMetadata() {
+    setMetaMsg("Saving…");
+    try {
+      const res = await fetch("/api/metadata", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-access-code": accessCode },
+        body: JSON.stringify({ name: token.name, symbol: token.symbol, description: token.description, logo }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error ?? `Error ${res.status}`);
+      setMetaUri(json.uri);
+      setMetaMsg("Saved.");
+    } catch (e) {
+      setMetaMsg(`⚠ ${(e as Error).message}`);
+    }
   }
 
   async function generate() {
@@ -162,6 +202,22 @@ export default function Home() {
             The most the bundle wallets may buy at launch. It is shown on the public coin page, which
             lists the creator and launch bundle wallets and what share of supply they hold.
           </p>
+          <label>Coin image (cropped to a 512 px square)
+            <input type="file" accept="image/*" onChange={(e) => onLogo(e.target.files?.[0])} />
+          </label>
+          {logo && <img src={logo} alt="Coin preview" width={64} height={64} style={{ borderRadius: 8, marginBottom: 10 }} />}
+          <label>Access code (only if the server requires one)
+            <input type="password" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
+          </label>
+          <button className="secondary" onClick={saveMetadata} disabled={!logo || !token.name || !token.symbol}>
+            Save metadata
+          </button>
+          {metaMsg && <p className="note">{metaMsg}</p>}
+          {metaUri && (
+            <p className="note">
+              Metadata URI: <code style={{ wordBreak: "break-all" }}>{metaUri}</code>
+            </p>
+          )}
         </section>
 
         <section className="panel">

@@ -10,5 +10,10 @@ if (raw === "mainnet" || raw === "mainnet-beta") {
   }
 }
 
+// Off by default. Nothing in the app launches on mainnet yet; a future LaunchLab
+// launcher must check this flag and keep the creator-side buy cap, the disclosure
+// acknowledgement and the public coin page switched on.
+export const MAINNET_ENABLED = process.env.NEXT_PUBLIC_MAINNET_ENABLED === "true";
+
 export const NETWORK: Network =
   raw === "localnet" || raw === "mock" || raw === "testnet" ? (raw as Network) : "devnet";

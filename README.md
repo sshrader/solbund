@@ -26,3 +26,14 @@ npm run dev
 2. Set variables from `.env.example` (`NEXT_PUBLIC_NETWORK=devnet`).
 3. Build: `npm run build`. Start: `npm run start` (binds to Railway's `PORT`).
 4. Never put real keys in the repo; use Railway variables.
+
+## Coin metadata
+
+`POST /api/metadata` stores a coin's PNG logo and metadata JSON and returns a public URI
+(`/metadata/<id>.json`, with the image at `/images/<id>.png`). This is the `uri` a LaunchLab
+launch needs. Files are written to `DATA_DIR` (`/data` if present), so on Railway add a Volume
+mounted at `/data`. Set `PUBLIC_URL` to the site's https address and, on a public deployment,
+`ACCESS_CODE` so strangers can't upload to it. The rules (PNG under 1 MB, 64 to 1024 px, a word
+filter, rate limiting) are ported from `sshrader/gamepad`.
+
+`NEXT_PUBLIC_MAINNET_ENABLED` is reserved for the future mainnet launcher and does nothing yet.
