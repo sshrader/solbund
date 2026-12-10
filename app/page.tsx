@@ -1,12 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { NETWORK } from "@/lib/config";
 import { MockSubmitter } from "@/lib/mockSubmitter";
-import type { BundleWallet, TokenParams } from "@/lib/submitter";
+import type { BundleWallet, Submitter, TokenParams } from "@/lib/submitter";
 
-// Phase 1: everything below runs against MockSubmitter (no chain).
-const submitter = new MockSubmitter();
+type Mode = "mock" | "devnet";
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
 export default function Home() {
@@ -22,13 +21,36 @@ export default function Home() {
   const [log, setLog] = useState<string[]>([]);
   const [mint, setMint] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
+  const [mode, setMode] = useState<Mode>("mock");
+  const submitterRef = useRef<Submitter | null>(null);
 
   const totalSol = useMemo(() => walletCount * solEach, [walletCount, solEach]);
+
+  // Wallet keys stay inside the submitter object in this tab (never sent to the server).
+  async function getSubmitter(): Promise<Submitter> {
+    if (submitterRef.current) return submitterRef.current;
+    if (mode === "devnet") {
+      const { DevnetSubmitter } = await import("@/lib/devnetSubmitter");
+      submitterRef.current = new DevnetSubmitter(process.env.NEXT_PUBLIC_RPC_URL);
+    } else {
+      submitterRef.current = new MockSubmitter();
+    }
+    return submitterRef.current;
+  }
+
+  function changeMode(m: Mode) {
+    submitterRef.current = null;
+    setMode(m);
+    setWallets([]);
+    setLog([]);
+    setMint(null);
+  }
 
   async function generate() {
     setMint(null);
     setLog([]);
-    setWallets(await submitter.createWallets(walletCount, solEach));
+    const s = await getSubmitter();
+    setWallets(await s.createWallets(walletCount, solEach));
   }
 
   async function launch() {
@@ -36,8 +58,10 @@ export default function Home() {
     setRunning(true);
     setMint(null);
     setLog([]);
-    await submitter.launch(token, wallets, (e) => {
+    const s = await getSubmitter();
+    await s.launch(token, wallets, (e) => {
       if (e.type === "step") setLog((l) => [...l, e.label]);
+      if (e.type === "error") setLog((l) => [...l, `⚠ ${e.message}`]);
       if (e.type === "wallet")
         setWallets((ws) => ws.map((w) => (w.id === e.wallet.id ? e.wallet : w)));
       if (e.type === "done") {
@@ -55,7 +79,18 @@ export default function Home() {
     <>
       <header>
         <h1>solbund</h1>
-        <span className="badge">{NETWORK} · simulated</span>
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          <select
+            value={mode}
+            disabled={running}
+            onChange={(e) => changeMode(e.target.value as Mode)}
+            style={{ background: "var(--panel)", color: "var(--text)", border: "1px solid var(--line)", borderRadius: 8, padding: "4px 8px" }}
+          >
+            <option value="mock">Mock (no chain)</option>
+            <option value="devnet">Devnet (real test txs)</option>
+          </select>
+          <span className="badge">{NETWORK} · {mode === "mock" ? "simulated" : "live on devnet"}</span>
+        </div>
       </header>
       <main>
         <section className="panel">
@@ -92,7 +127,11 @@ export default function Home() {
             <div className="stat"><b>{(walletCount * 0.000005).toFixed(6)}</b><span>est. fees (SOL)</span></div>
           </div>
           <button className="secondary" onClick={generate} disabled={running}>Generate wallets</button>
-          <p className="note">Mock wallets only. Nothing is signed or sent.</p>
+          <p className="note">
+            {mode === "mock"
+              ? "Mock wallets only. Nothing is signed or sent."
+              : "Throwaway keypairs are held in this tab only and are lost on refresh. Devnet SOL has no value."}
+          </p>
         </section>
 
         <section className="panel wide">

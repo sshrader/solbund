@@ -23,6 +23,7 @@ export type BundleWallet = {
 export type RunEvent =
   | { type: "step"; label: string }
   | { type: "wallet"; wallet: BundleWallet }
+  | { type: "error"; message: string }
   | { type: "done"; mint: string };
 
 export interface Submitter {

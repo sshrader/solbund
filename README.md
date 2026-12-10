@@ -7,7 +7,7 @@ Runs on **mock data / devnet only**. Mainnet is refused by default.
 
 1. **Mock UI** (this commit): Next.js front end driven by `MockSubmitter`.
 2. **Submitter interface** (`lib/submitter.ts`): the UI only calls this.
-3. **Local chain**: `LocalSubmitter` against `solana-test-validator` / devnet (real SPL mint, airdrop-funded throwaway wallets).
+3. **Devnet** (`lib/devnetSubmitter.ts`, toggle in the header): real SPL mint, airdrop-funded throwaway wallets held in the browser tab only, and one atomic buy transaction per wallet (a fixed-price sale from the creator wallet; there is no bonding curve or DEX pool). Mint authority is revoked at the end. Devnet airdrops are rate-limited, so some wallets may fail to fund.
 4. **Analysis**: same-slot buyer detection and funding-source clustering.
 
 Jito and any third-party launchpad APIs are intentionally out of scope for now.
