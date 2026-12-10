@@ -203,6 +203,10 @@ export default function Home() {
                   <a href={`https://explorer.solana.com/address/${mint}?cluster=${mode === "devnet" ? "devnet" : "testnet"}`} target="_blank" rel="noreferrer" style={{ color: "var(--accent)" }}>
                     view on Explorer
                   </a>
+                  {" · "}
+                  <a href={`/coin?mint=${mint}&cluster=${mode === "devnet" ? "devnet" : "testnet"}`} style={{ color: "var(--accent)" }}>
+                    coin page
+                  </a>
                 </>
               )}
             </p>
