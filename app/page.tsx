@@ -5,7 +5,7 @@ import { NETWORK } from "@/lib/config";
 import { MockSubmitter } from "@/lib/mockSubmitter";
 import type { BundleWallet, Submitter, TokenParams } from "@/lib/submitter";
 
-type Mode = "mock" | "devnet";
+type Mode = "mock" | "devnet" | "jito-testnet";
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
 export default function Home() {
@@ -32,6 +32,9 @@ export default function Home() {
     if (mode === "devnet") {
       const { DevnetSubmitter } = await import("@/lib/devnetSubmitter");
       submitterRef.current = new DevnetSubmitter(process.env.NEXT_PUBLIC_RPC_URL);
+    } else if (mode === "jito-testnet") {
+      const { JitoSubmitter } = await import("@/lib/jitoSubmitter");
+      submitterRef.current = new JitoSubmitter(process.env.NEXT_PUBLIC_TESTNET_RPC_URL);
     } else {
       submitterRef.current = new MockSubmitter();
     }
@@ -88,8 +91,11 @@ export default function Home() {
           >
             <option value="mock">Mock (no chain)</option>
             <option value="devnet">Devnet (real test txs)</option>
+            <option value="jito-testnet">Jito bundle (testnet)</option>
           </select>
-          <span className="badge">{NETWORK} · {mode === "mock" ? "simulated" : "live on devnet"}</span>
+          <span className="badge">
+            {mode === "mock" ? `${NETWORK} · simulated` : mode === "devnet" ? "live on devnet" : "live on testnet · Jito"}
+          </span>
         </div>
       </header>
       <main>
@@ -132,7 +138,7 @@ export default function Home() {
               ? "Mock wallets only. Nothing is signed or sent."
               : "Throwaway keypairs are held in this tab only and are lost on refresh. Devnet SOL has no value."}
           </p>
-          {mode === "devnet" && wallets.length > 0 && (
+          {mode !== "mock" && wallets.length > 0 && (
             <p className="note">
               The public faucet API is closed, so fund the <b>creator</b> wallet by hand:{" "}
               <code style={{ wordBreak: "break-all" }}>{wallets[0].address}</code> needs about{" "}
@@ -149,7 +155,7 @@ export default function Home() {
         <section className="panel wide">
           <h2>3 · Run</h2>
           <button onClick={launch} disabled={running || !wallets.length}>
-            {running ? "Running…" : mode === "mock" ? "Launch (simulated)" : "Launch on devnet"}
+            {running ? "Running…" : mode === "mock" ? "Launch (simulated)" : mode === "devnet" ? "Launch on devnet" : "Launch Jito bundle (testnet)"}
           </button>
           {log.length > 0 && (
             <ol className="log" style={{ marginTop: 12 }}>
@@ -159,10 +165,10 @@ export default function Home() {
           {mint && (
             <p className="note">
               {mode === "mock" ? "Mock mint" : "Mint"}: <code style={{ wordBreak: "break-all" }}>{mint}</code>
-              {mode === "devnet" && (
+              {mode !== "mock" && (
                 <>
                   {" · "}
-                  <a href={`https://explorer.solana.com/address/${mint}?cluster=devnet`} target="_blank" rel="noreferrer" style={{ color: "var(--accent)" }}>
+                  <a href={`https://explorer.solana.com/address/${mint}?cluster=${mode === "devnet" ? "devnet" : "testnet"}`} target="_blank" rel="noreferrer" style={{ color: "var(--accent)" }}>
                     view on Explorer
                   </a>
                 </>

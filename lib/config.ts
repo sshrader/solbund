@@ -1,4 +1,4 @@
-export type Network = "mock" | "localnet" | "devnet";
+export type Network = "mock" | "localnet" | "devnet" | "testnet";
 
 const raw = (process.env.NEXT_PUBLIC_NETWORK ?? "devnet").toLowerCase();
 
@@ -11,4 +11,4 @@ if (raw === "mainnet" || raw === "mainnet-beta") {
 }
 
 export const NETWORK: Network =
-  raw === "localnet" || raw === "mock" ? (raw as Network) : "devnet";
+  raw === "localnet" || raw === "mock" || raw === "testnet" ? (raw as Network) : "devnet";

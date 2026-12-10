@@ -26,14 +26,14 @@ import type {
   TokenParams,
 } from "./submitter";
 
-const DECIMALS = 6;
-const SOLD_FRACTION = 0.2; // share of supply sold to bundle wallets
+export const DECIMALS = 6;
+export const SOLD_FRACTION = 0.2; // share of supply sold to bundle wallets
 const AIRDROP_CAP_SOL = 2; // devnet faucet limit per request (approx.)
 const FEE_BUFFER_SOL = 0.01; // ATA rent + fees for each bundle wallet
 const CREATOR_SOL = 0.05; // mint rent + ATA rent + fees
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const raw = (tokens: number) =>
+export const raw = (tokens: number) =>
   BigInt(Math.floor(tokens)) * 10n ** BigInt(DECIMALS);
 
 /**
@@ -43,11 +43,11 @@ const raw = (tokens: number) =>
  * one atomic transaction. There is no bonding curve or DEX pool.
  */
 export class DevnetSubmitter implements Submitter {
-  private connection: Connection;
-  private keys = new Map<string, Keypair>();
+  protected connection: Connection;
+  protected keys = new Map<string, Keypair>();
 
-  constructor(rpcUrl?: string) {
-    this.connection = new Connection(rpcUrl || clusterApiUrl("devnet"), "confirmed");
+  constructor(rpcUrl?: string, cluster: "devnet" | "testnet" = "devnet") {
+    this.connection = new Connection(rpcUrl || clusterApiUrl(cluster), "confirmed");
   }
 
   async createWallets(count: number, solEach: number): Promise<BundleWallet[]> {
@@ -66,7 +66,7 @@ export class DevnetSubmitter implements Submitter {
     });
   }
 
-  private async confirm(sig: string, blockhash: string, lastValidBlockHeight: number) {
+  protected async confirm(sig: string, blockhash: string, lastValidBlockHeight: number) {
     const res = await this.connection.confirmTransaction(
       { signature: sig, blockhash, lastValidBlockHeight },
       "confirmed"
@@ -74,14 +74,14 @@ export class DevnetSubmitter implements Submitter {
     if (res.value.err) throw new Error(JSON.stringify(res.value.err));
   }
 
-  private async slotOf(sig: string): Promise<number | undefined> {
+  protected async slotOf(sig: string): Promise<number | undefined> {
     const { value } = await this.connection.getSignatureStatuses([sig], {
       searchTransactionHistory: true,
     });
     return value[0]?.slot;
   }
 
-  private async sendOne(tx: Transaction, signers: Keypair[]) {
+  protected async sendOne(tx: Transaction, signers: Keypair[]) {
     const { blockhash, lastValidBlockHeight } =
       await this.connection.getLatestBlockhash("confirmed");
     tx.feePayer = signers[0].publicKey;
@@ -92,7 +92,7 @@ export class DevnetSubmitter implements Submitter {
     return { sig, slot: await this.slotOf(sig) };
   }
 
-  private async airdrop(to: PublicKey, sol: number) {
+  protected async airdrop(to: PublicKey, sol: number) {
     const lamports = Math.round(Math.min(sol, AIRDROP_CAP_SOL) * LAMPORTS_PER_SOL);
     const sig = await this.connection.requestAirdrop(to, lamports);
     const { blockhash, lastValidBlockHeight } =
@@ -100,18 +100,16 @@ export class DevnetSubmitter implements Submitter {
     await this.confirm(sig, blockhash, lastValidBlockHeight);
   }
 
-  async launch(
-    token: TokenParams,
-    wallets: BundleWallet[],
+  protected async fundWallets(
+    creatorW: BundleWallet,
+    creator: Keypair,
+    buyers: BundleWallet[],
     onEvent: (e: RunEvent) => void
-  ): Promise<void> {
-    const fail = (message: string) => onEvent({ type: "error", message });
-
-    const creatorW = wallets.find((w) => w.role === "creator");
-    const creator = creatorW && this.keys.get(creatorW.id);
-    if (!creatorW || !creator) return fail("Generate wallets first.");
-    const buyers = wallets.filter((w) => w.role === "bundle");
-
+  ): Promise<Set<string> | null> {
+    const fail = (message: string) => {
+      onEvent({ type: "error", message });
+      return null;
+    };
     // 1. Make sure the creator wallet holds enough devnet SOL, then fan it out.
     // The public RPC faucet is often closed, so we try one airdrop and otherwise
     // ask the user to fund the creator wallet at https://faucet.solana.com.
@@ -161,6 +159,23 @@ export class DevnetSubmitter implements Submitter {
         fail(`Funding transfer failed: ${(err as Error).message}`);
       }
     }
+    return funded;
+  }
+
+  async launch(
+    token: TokenParams,
+    wallets: BundleWallet[],
+    onEvent: (e: RunEvent) => void
+  ): Promise<void> {
+    const fail = (message: string) => onEvent({ type: "error", message });
+
+    const creatorW = wallets.find((w) => w.role === "creator");
+    const creator = creatorW && this.keys.get(creatorW.id);
+    if (!creatorW || !creator) return fail("Generate wallets first.");
+    const buyers = wallets.filter((w) => w.role === "bundle");
+
+    const funded = await this.fundWallets(creatorW, creator, buyers, onEvent);
+    if (!funded) return;
 
     // 2. Create the mint and mint the full supply to the creator.
     onEvent({ type: "step", label: `Creating mint for ${token.symbol}` });
