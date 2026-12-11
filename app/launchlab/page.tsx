@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import BundlePanel from "./BundlePanel";
 
 // Devnet-only LaunchLab launcher. Your own Phantom wallet is the creator and signs everything;
 // the app never holds a key. Metadata is hosted by this site (/api/metadata).
@@ -195,6 +196,8 @@ export default function LaunchLabPage() {
             </p>
           )}
         </section>
+
+        <BundlePanel provider={provider} user={user} mint={result?.mint ?? ""} />
       </main>
     </>
   );
