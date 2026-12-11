@@ -12,7 +12,7 @@ const err = (error: string, status: number) => NextResponse.json({ error }, { st
 // Saves a coin's image and metadata JSON and returns the public metadata URI
 // (what a token's on-chain `uri` field points at).
 export async function POST(req: Request) {
-  if (!accessOk(req)) return err("Access code required.", 401);
+  if (!accessOk(req)) return err("Admin token required.", 401);
   if (limited("md:" + clientIp(req), 20)) return err("Too many tries. Try again later.", 429);
 
   const input = (await req.json().catch(() => null)) as Record<string, unknown> | null;

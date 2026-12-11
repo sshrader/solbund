@@ -1,7 +1,7 @@
 // Which cluster the LaunchLab pages talk to, with its program addresses and spending caps.
 // Devnet is the default. Mainnet needs BOTH NEXT_PUBLIC_MAINNET_ENABLED=true and
 // NEXT_PUBLIC_LAUNCH_CLUSTER=mainnet at build time, and on the server ALLOW_MAINNET=true,
-// MAINNET_RPC_URL and an ACCESS_CODE (see app/api/rpc/route.ts). The caps below are part of the
+// MAINNET_RPC_URL and an ADMIN_TOKEN (see app/api/rpc/route.ts). The caps below are part of the
 // product: the disclosure, the caps and the public coin page are not switchable.
 import { Connection } from "@solana/web3.js";
 import { MAINNET_ENABLED } from "./config";
@@ -59,15 +59,12 @@ export const explorerSig = (s: string, c: LLCluster = LL_CLUSTER) =>
   "https://explorer.solana.com/tx/" + s + (CLUSTERS[c].explorer ? "?cluster=" + CLUSTERS[c].explorer : "");
 
 // Browser-side connection. On mainnet every call goes through this site's /api/rpc proxy, so the
-// provider key never reaches the browser; the access code rides along as a header.
-export function makeConn(accessCode = "", cluster: LLCluster = LL_CLUSTER, adminToken = ""): Connection {
+// provider key never reaches the browser; the admin token rides along as a header.
+export function makeConn(adminToken = "", cluster: LLCluster = LL_CLUSTER): Connection {
   if (cluster === "mainnet")
     return new Connection(window.location.origin + "/api/rpc", {
       commitment: "confirmed",
-      httpHeaders: {
-        ...(accessCode ? { "x-access-code": accessCode } : {}),
-        ...(adminToken ? { "x-admin-token": adminToken } : {}),
-      },
+      httpHeaders: adminToken ? { "x-admin-token": adminToken } : {},
     });
   return new Connection(process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com", "confirmed");
 }

@@ -14,7 +14,7 @@ const STORE = "solbund:ll-wallets";
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 type Row = { address: string; sol: number; raw: string; decimals: number };
 
-export default function BundlePanel({ provider, user, mint: launched, accessCode = "", adminToken = "" }: { provider: any; user: string; mint: string; accessCode?: string; adminToken?: string }) {
+export default function BundlePanel({ provider, user, mint: launched, adminToken = "" }: { provider: any; user: string; mint: string; adminToken?: string }) {
   const [mintIn, setMintIn] = useState("");
   const [count, setCount] = useState(3);
   const [solEach, setSolEach] = useState(0.05);
@@ -27,7 +27,7 @@ export default function BundlePanel({ provider, user, mint: launched, accessCode
   const [auto, setAuto] = useState(false);
 
   const mint = (mintIn || launched).trim();
-  const conn = () => makeConn(accessCode, LL_CLUSTER, adminToken);
+  const conn = () => makeConn(adminToken);
   const lib = () => import("@/lib/launchlab/bundle");
   const note = (m: string) => setLog((l) => [...l.slice(-40), m]);
 

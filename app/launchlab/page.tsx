@@ -37,7 +37,7 @@ export default function LaunchLabPage() {
       mintErr = "That is not a valid keypair.";
     }
   }
-  const [accessCode, setAccessCode] = useState("");
+  const [adminToken, setAdminToken] = useState("");
   const [ack, setAck] = useState(false);
   const [steps, setSteps] = useState<Step[]>([]);
   const [result, setResult] = useState<Result | null>(null);
@@ -96,7 +96,7 @@ export default function LaunchLabPage() {
       const mdDone = step("Save coin metadata");
       const res = await fetch("/api/metadata", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-access-code": accessCode },
+        headers: { "content-type": "application/json", "x-admin-token": adminToken },
         body: JSON.stringify({ name, symbol, description, logo, website, twitter }),
       });
       const md = await res.json().catch(() => ({}));
@@ -110,7 +110,7 @@ export default function LaunchLabPage() {
       const { launchCoin } = await import("@/lib/launchlab/launch");
       const out = await launchCoin(
         {
-          conn: makeConn(accessCode),
+          conn: makeConn(adminToken),
           wallet: provider,
           user,
           name,
@@ -210,8 +210,12 @@ export default function LaunchLabPage() {
             <input type="password" value={mintSecret} onChange={(e) => setMintSecret(e.target.value)} placeholder="base58 secret key or [12,34,…] from solana-keygen grind" />
             {mintKey && <p className="note">Launches at <code style={{ wordBreak: "break-all" }}>{mintKey.publicKey.toBase58()}</code></p>}
             {mintErr && <p className="note" style={{ color: "var(--warn)" }}>⚠ {mintErr}</p>}
-            <div className="lbl"><span>Access code {mainnet ? "(required on mainnet)" : "(only if the server requires one)"}</span></div>
-            <input type="password" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
+            {mainnet && (
+              <>
+                <div className="lbl"><span>Admin token (required on mainnet)</span></div>
+                <input type="password" value={adminToken} onChange={(e) => setAdminToken(e.target.value)} />
+              </>
+            )}
           </details>
 
           <label className="ack">

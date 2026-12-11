@@ -17,7 +17,6 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [provider, setProvider] = useState<any>(null);
   const [user, setUser] = useState("");
-  const [accessCode, setAccessCode] = useState("");
 
   async function unlock() {
     setError("");
@@ -64,12 +63,9 @@ export default function AdminPage() {
             <section className="panel wide">
               <h2>Wallet</h2>
               <button className="secondary" onClick={connect}>{user ? `Connected ${short(user)}` : "Connect Phantom"}</button>
-              <label>Access code {CL.real ? "(only if you want it sent too; the admin token already authorises RPC)" : "(if the server needs one)"}
-                <input type="password" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
-              </label>
               {error && <p className="note" style={{ color: "var(--warn)" }}>⚠ {error}</p>}
             </section>
-            <BundlePanel provider={provider} user={user} mint="" accessCode={accessCode} adminToken={token} />
+            <BundlePanel provider={provider} user={user} mint="" adminToken={token} />
           </>
         )}
       </main>

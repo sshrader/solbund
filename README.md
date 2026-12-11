@@ -33,17 +33,17 @@ npm run dev
 (`/metadata/<id>.json`, with the image at `/images/<id>.png`). This is the `uri` a LaunchLab
 launch needs. Files are written to `DATA_DIR` (`/data` if present), so on Railway add a Volume
 mounted at `/data`. Set `PUBLIC_URL` to the site's https address and, on a public deployment,
-`ACCESS_CODE` so strangers can't upload to it. The rules (PNG under 1 MB, 64 to 1024 px, a word
+`ADMIN_TOKEN` on a mainnet server so strangers can't upload to it. The rules (PNG under 1 MB, 64 to 1024 px, a word
 filter, rate limiting) are ported from `sshrader/gamepad`.
 
 ### Mainnet (off by default)
 
 The LaunchLab page can run on mainnet only when a deployment sets `NEXT_PUBLIC_MAINNET_ENABLED=true`,
-`NEXT_PUBLIC_LAUNCH_CLUSTER=mainnet`, `ALLOW_MAINNET=true`, `MAINNET_RPC_URL` and `ACCESS_CODE` (see
+`NEXT_PUBLIC_LAUNCH_CLUSTER=mainnet`, `ALLOW_MAINNET=true`, `MAINNET_RPC_URL` and `ADMIN_TOKEN` (see
 `.env.example`). What changes on mainnet:
 
 - All RPC goes through `/api/rpc`: a method allowlist, per-IP rate limits, the provider key kept on the
-  server, and sends/simulations only with the access code. The public coin page uses its read-only tier.
+  server, and sends/simulations only with the admin token. The public coin page uses its read-only tier.
 - Caps: first buy 1 SOL, bundle wallets 0.9 SOL in total (0.3 each) and at most 3, and buys stop once the creator
   side holds 5% of the supply. Buys are manual (no auto-buy).
 - Bundle-wallet keys are never written to browser storage; funding stays locked until the keys are exported.

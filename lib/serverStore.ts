@@ -16,16 +16,12 @@ export function dirs() {
   return { data, meta, img };
 }
 
-// Optional shared secret. If ACCESS_CODE is set, callers must send it in x-access-code.
-// When mainnet is allowed on this server (ALLOW_MAINNET=true) a code is mandatory: with none set,
-// every protected route refuses instead of being open.
+// Gate for routes that cost money or hold data (metadata uploads, mainnet sends). There is no separate
+// access code: on a devnet server these are open (and rate limited); when mainnet is allowed on this
+// server (ALLOW_MAINNET=true) they need the ADMIN_TOKEN, and refuse everything if none is set.
 export function accessOk(req: Request): boolean {
-  const code = (process.env.ACCESS_CODE ?? "").trim();
-  if (!code) return process.env.ALLOW_MAINNET !== "true";
-  const given = req.headers.get("x-access-code") ?? "";
-  const a = crypto.createHash("sha256").update(given).digest();
-  const b = crypto.createHash("sha256").update(code).digest();
-  return crypto.timingSafeEqual(a, b);
+  if (process.env.ALLOW_MAINNET !== "true") return true;
+  return adminOk(req);
 }
 
 // Operator-only features (the bundler). Fails closed: with no ADMIN_TOKEN set, nobody is admin.
