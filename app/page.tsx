@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import bs58 from "bs58";
 import { NETWORK } from "@/lib/config";
 import { MockSubmitter } from "@/lib/mockSubmitter";
 import type { BundleWallet, Submitter, TokenParams } from "@/lib/submitter";
@@ -89,6 +90,30 @@ export default function Home() {
     } catch (e) {
       setMetaMsg(`⚠ ${(e as Error).message}`);
     }
+  }
+
+  // Saves the throwaway wallets' private keys to a file so leftover SOL can be recovered
+  // (import the base58 key into Phantom, or the array into the Solana CLI).
+  function downloadKeys() {
+    const keys = submitterRef.current?.exportKeys?.();
+    if (!keys) return;
+    const out = {
+      note: "Throwaway test wallets. Anyone holding these keys controls their funds. Do not commit or share this file.",
+      mode,
+      exportedAt: new Date().toISOString(),
+      wallets: wallets.map((w) => ({
+        id: w.id,
+        role: w.role,
+        address: w.address,
+        secretKeyBase58: keys[w.id] ? bs58.encode(Uint8Array.from(keys[w.id])) : null,
+        secretKeyArray: keys[w.id] ?? null,
+      })),
+    };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+    a.download = `solbund-wallets-${mode}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
   }
 
   async function generate() {
@@ -239,6 +264,11 @@ export default function Home() {
             <div className="stat"><b>{(walletCount * 0.000005).toFixed(6)}</b><span>est. fees (SOL)</span></div>
           </div>
           <button className="secondary" onClick={generate} disabled={running}>Generate wallets</button>
+          {mode !== "mock" && wallets.length > 0 && (
+            <button className="secondary" style={{ marginLeft: 8 }} onClick={downloadKeys}>
+              Export keys
+            </button>
+          )}
           <p className="note">
             {mode === "mock"
               ? "Mock wallets only. Nothing is signed or sent."
