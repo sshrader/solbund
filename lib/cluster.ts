@@ -43,7 +43,7 @@ export const CLUSTERS: Record<LLCluster, ClusterInfo> = {
     platform: "4Bu96XjU84XjPDSpveTVf6LYGCkfW5FK7SNkREWcEfV4",
     explorer: "",
     maxFirstBuySol: 1,
-    maxBundleSol: 0.3,
+    maxBundleSol: 0.9,
     maxWallets: 3,
     maxCreatorSidePct: 5,
     persistKeys: false,
