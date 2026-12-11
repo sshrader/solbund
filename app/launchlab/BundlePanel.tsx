@@ -196,9 +196,9 @@ export default function BundlePanel({ provider, user, mint: launched }: { provid
                   <td>{r ? (r.sol / 1e9).toFixed(4) : "—"}</td>
                   <td>{r ? tokens.toLocaleString() : "—"}</td>
                   <td style={{ whiteSpace: "nowrap" }}>
-                    <button className="secondary" disabled={busy || !r} onClick={() => sellOne(i, 50)}>Sell 50%</button>{" "}
-                    <button className="secondary" disabled={busy || !r} onClick={() => sellOne(i, 100)}>Sell all</button>{" "}
-                    <button className="secondary" disabled={busy || !r} onClick={() => sendTok(i)}>Send tokens home</button>{" "}
+                    <button className="secondary" disabled={busy || !r || tokens === 0} onClick={() => sellOne(i, 50)}>Sell 50%</button>{" "}
+                    <button className="secondary" disabled={busy || !r || tokens === 0} onClick={() => sellOne(i, 100)}>Sell all</button>{" "}
+                    <button className="secondary" disabled={busy || !r || tokens === 0} onClick={() => sendTok(i)}>Send tokens home</button>{" "}
                     <button className="secondary" disabled={busy || !r} onClick={() => retSol(i)}>Return SOL</button>
                   </td>
                 </tr>
