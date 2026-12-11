@@ -55,6 +55,20 @@ export default function FeesPage() {
     setBusy(false);
   }
 
+  async function claimPlatform() {
+    setBusy(true);
+    note("Claiming platform fees (approve in your wallet)…");
+    try {
+      const { claimPlatformFees } = await import("@/lib/launchlab/platform");
+      const sigs = await claimPlatformFees(makeConn(adminToken), provider, user, info.platform, note);
+      note("✓ Claimed: " + sigs.map((s) => explorerSig(s)).join(" "));
+      await check();
+    } catch (e) {
+      note("✗ " + (e as Error).message);
+    }
+    setBusy(false);
+  }
+
   return (
     <>
       <header>
@@ -87,6 +101,9 @@ export default function FeesPage() {
           {info && (
             <div style={{ marginTop: 8 }}>
               <button onClick={claim} disabled={busy || !user || info.pendingLamports <= 0}>Claim creator fees</button>
+              {info.feeWallet && info.feeWallet === user && (
+                <button className="secondary" style={{ marginLeft: 8 }} onClick={claimPlatform} disabled={busy}>Claim platform fees (your platform)</button>
+              )}
               <p className="note">
                 Only the creator-fee vault of the connected wallet is claimed. The platform fee can only be claimed by the platform's
                 fee wallet above. Fee fields found in the platform account: {info.fields.join(", ") || "none"}.
