@@ -67,7 +67,7 @@ export default function BundlePanel({ provider, user, mint: launched }: { provid
   }
 
   async function refresh() {
-    if (!kps.length || !mint) return;
+    if (!kps.length) return;
     try {
       setRows(await (await lib()).readBalances(conn(), kps, mint));
     } catch (e) {
@@ -146,12 +146,14 @@ export default function BundlePanel({ provider, user, mint: launched }: { provid
     });
 
   const btn = { disabled: busy || !kps.length || !mint || !provider };
+  // Funding only moves SOL, so it works before the coin exists.
+  const fundBtn = { disabled: busy || !kps.length || !provider };
 
   return (
     <section className="panel wide">
       <h2>4 · Bundle wallets (your own, disclosed on the coin page)</h2>
       <div className="row">
-        <label>Coin mint (defaults to the coin you just launched)
+        <label>Coin mint (defaults to the coin you just launched; not needed to fund)
           <input value={mintIn} onChange={(e) => setMintIn(e.target.value)} placeholder={launched || "mint address"} />
         </label>
         <div className="row">
@@ -166,9 +168,9 @@ export default function BundlePanel({ provider, user, mint: launched }: { provid
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
         <button className="secondary" onClick={generate} disabled={busy}>Generate wallets</button>
         <button className="secondary" onClick={exportKeys} disabled={!kps.length}>Export keys</button>
-        <button className="secondary" onClick={fund} {...btn}>Fund from my wallet</button>
+        <button className="secondary" onClick={fund} {...fundBtn}>Fund from my wallet</button>
         <button className="secondary" onClick={buyAll} {...btn}>Buy with each wallet</button>
-        <button className="secondary" onClick={refresh} disabled={busy || !kps.length || !mint}>Refresh balances</button>
+        <button className="secondary" onClick={refresh} disabled={busy || !kps.length}>Refresh balances</button>
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
         <button onClick={() => sweep("sell")} {...btn}>Sell all and send SOL home</button>

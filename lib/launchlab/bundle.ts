@@ -28,6 +28,11 @@ async function tokenProgramOf(conn, mint) {
 }
 
 export async function readBalances(conn, wallets, mint) {
+  // Before a coin exists, only SOL balances can be read.
+  if (!mint)
+    return Promise.all(
+      wallets.map(async (kp) => ({ address: kp.publicKey.toBase58(), sol: await conn.getBalance(kp.publicKey), raw: "0", decimals: 6 }))
+    );
   const mintKey = new PublicKey(mint);
   const tp = await tokenProgramOf(conn, mint);
   const decimals = (await getMint(conn, mintKey, "confirmed", tp)).decimals;
