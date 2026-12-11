@@ -60,7 +60,7 @@ export default function FeesPage() {
     note("Claiming platform fees (approve in your wallet)…");
     try {
       const { claimPlatformFees } = await import("@/lib/launchlab/platform");
-      const sigs = await claimPlatformFees(makeConn(adminToken), provider, user, info.platform, note);
+      const sigs = await claimPlatformFees(makeConn(accessCode), provider, user, info.platform, note);
       note("✓ Claimed: " + sigs.map((s) => explorerSig(s)).join(" "));
       await check();
     } catch (e) {
