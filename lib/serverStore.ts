@@ -32,7 +32,7 @@ export function accessOk(req: Request): boolean {
 export function adminOk(req: Request): boolean {
   const token = (process.env.ADMIN_TOKEN ?? "").trim();
   if (!token) return false;
-  const given = req.headers.get("x-admin-token") ?? "";
+  const given = (req.headers.get("x-admin-token") ?? "").trim();
   const a = crypto.createHash("sha256").update(given).digest();
   const b = crypto.createHash("sha256").update(token).digest();
   return crypto.timingSafeEqual(a, b);

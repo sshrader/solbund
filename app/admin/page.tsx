@@ -23,7 +23,10 @@ export default function AdminPage() {
     setError("");
     const r = await fetch("/api/admin/check", { method: "POST", headers: { "x-admin-token": token } });
     if (r.ok) setOk(true);
-    else setError(r.status === 429 ? "Too many tries. Wait a few minutes." : "Wrong token, or ADMIN_TOKEN is not set on the server.");
+    else {
+      const j = await r.json().catch(() => ({}));
+      setError(r.status === 429 ? "Too many tries. Wait a few minutes." : j.error || "Wrong token.");
+    }
   }
 
   async function connect() {
