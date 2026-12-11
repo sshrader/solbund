@@ -14,11 +14,13 @@ import {
 } from "@solana/spl-token";
 import { DEV_API_URLS, Raydium, TxVersion } from "@raydium-io/raydium-sdk-v2";
 import BN from "bn.js";
-import { DEVNET_PLATFORM, DEVNET_PROGRAM } from "./launch";
+import { CL, LL_CLUSTER } from "../cluster";
+const DEVNET_PROGRAM = CL.program;
+const DEVNET_PLATFORM = CL.platform;
 import { vaultPair, withUpgradedVaults } from "./vaults";
 import { sendAndPoll, signInTime } from "./send";
 
-export const MAX_BUNDLE_SOL = 2; // total the main wallet may send to bundle wallets in one go
+export const MAX_BUNDLE_SOL = CL.maxBundleSol; // total the main wallet may send to bundle wallets in one go
 const FEE = 5000; // lamports, one signature
 
 async function tokenProgramOf(conn, mint) {
@@ -91,11 +93,11 @@ const loadRaydium = (conn, kp) =>
   Raydium.load({
     connection: conn,
     owner: kp,
-    cluster: "devnet",
+    cluster: LL_CLUSTER,
     disableFeatureCheck: true,
     disableLoadToken: true,
     blockhashCommitment: "confirmed",
-    urlConfigs: DEV_API_URLS,
+    ...(LL_CLUSTER === "devnet" ? { urlConfigs: DEV_API_URLS } : {}),
   });
 
 // Sends whatever the SDK built for a buy or a sell, with the same dry run and the same devnet
@@ -111,7 +113,7 @@ async function sendSdk(conn, kp, out, creator) {
   }
   const simulate = (t) => conn.simulateTransaction(t, { sigVerify: false, replaceRecentBlockhash: true });
   let sim = await simulate(tx);
-  if (sim.value.err && /"Custom":6002/.test(JSON.stringify(sim.value.err))) {
+  if (LL_CLUSTER === "devnet" && sim.value.err && /"Custom":6002/.test(JSON.stringify(sim.value.err))) {
     const pairs = [vaultPair.platform(program, platform, NATIVE_MINT), vaultPair.creator(program, new PublicKey(creator), NATIVE_MINT)];
     tx = await withUpgradedVaults(conn, tx, program, pairs);
     sim = await simulate(tx);
@@ -188,4 +190,22 @@ export async function returnSol(conn, kp, to, mint) {
   const lamports = (await conn.getBalance(kp.publicKey)) - FEE;
   if (lamports <= 0) return "";
   return sendLegacy(conn, new Transaction().add(SystemProgram.transfer({ fromPubkey: kp.publicKey, toPubkey: toKey, lamports })), kp);
+}
+
+// Share of the coin's total supply held by the creator side: the given bundle wallets plus the main wallet.
+export async function creatorSidePct(conn, wallets, mint, mainWallet) {
+  const mintKey = new PublicKey(mint);
+  const tp = await tokenProgramOf(conn, mint);
+  const supply = Number((await conn.getTokenSupply(mintKey)).value.amount);
+  if (!supply) return 0;
+  const owners = [...wallets.map((k) => k.publicKey), new PublicKey(mainWallet)];
+  let held = 0;
+  for (const o of owners) {
+    try {
+      held += Number((await conn.getTokenAccountBalance(getAssociatedTokenAddressSync(mintKey, o, false, tp))).value.amount);
+    } catch (e) {
+      /* no token account */
+    }
+  }
+  return (held / supply) * 100;
 }

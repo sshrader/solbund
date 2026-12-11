@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Connection, Keypair } from "@solana/web3.js";
+import { Keypair } from "@solana/web3.js";
 import bs58 from "bs58";
+import { CL, LL_CLUSTER, makeConn } from "@/lib/cluster";
 
 // Throwaway "bundle" wallets for a coin launched from the main wallet on devnet. They are funded
 // from the main wallet, can buy from the curve, and can sell or send everything back. Keys stay in
@@ -13,10 +14,12 @@ const STORE = "solbund:ll-wallets";
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 type Row = { address: string; sol: number; raw: string; decimals: number };
 
-export default function BundlePanel({ provider, user, mint: launched }: { provider: any; user: string; mint: string }) {
+export default function BundlePanel({ provider, user, mint: launched, accessCode = "" }: { provider: any; user: string; mint: string; accessCode?: string }) {
   const [mintIn, setMintIn] = useState("");
   const [count, setCount] = useState(3);
   const [solEach, setSolEach] = useState(0.05);
+  const [exported, setExported] = useState(false);
+  const mainnet = LL_CLUSTER === "mainnet";
   const [kps, setKps] = useState<Keypair[]>([]);
   const [rows, setRows] = useState<Row[]>([]);
   const [log, setLog] = useState<string[]>([]);
@@ -24,11 +27,13 @@ export default function BundlePanel({ provider, user, mint: launched }: { provid
   const [auto, setAuto] = useState(false);
 
   const mint = (mintIn || launched).trim();
-  const conn = () => new Connection(process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com", "confirmed");
+  const conn = () => makeConn(accessCode);
   const lib = () => import("@/lib/launchlab/bundle");
   const note = (m: string) => setLog((l) => [...l.slice(-40), m]);
 
   useEffect(() => {
+    // On mainnet keys live in memory only (never written to browser storage).
+    if (!CL.persistKeys) return;
     try {
       const saved = sessionStorage.getItem(STORE);
       if (saved) setKps((JSON.parse(saved) as number[][]).map((a) => Keypair.fromSecretKey(Uint8Array.from(a))));
@@ -41,6 +46,8 @@ export default function BundlePanel({ provider, user, mint: launched }: { provid
     const ks = Array.from({ length: count }, () => Keypair.generate());
     setKps(ks);
     setRows([]);
+    setExported(false);
+    if (!CL.persistKeys) return;
     try {
       sessionStorage.setItem(STORE, JSON.stringify(ks.map((k) => Array.from(k.secretKey))));
     } catch {
@@ -48,9 +55,20 @@ export default function BundlePanel({ provider, user, mint: launched }: { provid
     }
   }
 
+  // Mainnet keys exist only in this tab: warn before the tab closes while they may hold funds.
+  useEffect(() => {
+    if (!mainnet || !kps.length) return;
+    const h = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", h);
+    return () => window.removeEventListener("beforeunload", h);
+  }, [mainnet, kps.length]);
+
   function exportKeys() {
     const out = {
-      note: "Throwaway devnet wallets. Anyone holding these keys controls their funds. Do not commit or share this file.",
+      note: "Throwaway " + CL.label + " wallets. Anyone holding these keys controls their funds. Do not commit or share this file.",
       exportedAt: new Date().toISOString(),
       mainWallet: user,
       wallets: kps.map((k, i) => ({
@@ -62,9 +80,10 @@ export default function BundlePanel({ provider, user, mint: launched }: { provid
     };
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
-    a.download = "solbund-wallets-launchlab-devnet.json";
+    a.download = `solbund-wallets-launchlab-${LL_CLUSTER}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
+    setExported(true);
   }
 
   async function refresh() {
@@ -92,6 +111,8 @@ export default function BundlePanel({ provider, user, mint: launched }: { provid
 
   const fund = () =>
     act("Fund wallets from your wallet (approve in Phantom)", async () => {
+      if (mainnet && !window.confirm(`Send ${(solEach * kps.length).toFixed(3)} REAL SOL from your wallet to ${kps.length} bundle wallet(s)? These wallets are listed publicly on the coin page.`))
+        throw new Error("Cancelled.");
       const b = await lib();
       await b.fundWallets(conn(), provider, user, kps.map((k) => ({ address: k.publicKey.toBase58(), sol: solEach })), note);
     });
@@ -100,6 +121,14 @@ export default function BundlePanel({ provider, user, mint: launched }: { provid
   const buyAll = (m: string = mint) =>
     act("Buy from the curve with each wallet", async () => {
       const b = await lib();
+      // Stop once the creator side (main wallet plus these wallets) holds its share of the supply.
+      if (mainnet) {
+        const pct = await b.creatorSidePct(conn(), kps, m, user);
+        if (pct >= CL.maxCreatorSidePct)
+          throw new Error(`Creator-side wallets already hold ${pct.toFixed(2)}% of the supply (limit ${CL.maxCreatorSidePct}%).`);
+        if (!window.confirm(`Buy with ${kps.length} wallet(s), about ${(Math.max(0.01, solEach - 0.02) * kps.length).toFixed(3)} REAL SOL in total?`))
+          throw new Error("Cancelled.");
+      }
       const results = await Promise.allSettled(
         kps.map((kp) => b.buy(conn(), kp, m, Math.max(0.01, solEach - 0.02), user))
       );
@@ -110,7 +139,7 @@ export default function BundlePanel({ provider, user, mint: launched }: { provid
 
   // Optional: buy automatically as soon as a launch on this page finishes.
   useEffect(() => {
-    if (auto && launched && kps.length && !busy) void buyAll(launched);
+    if (!mainnet && auto && launched && kps.length && !busy) void buyAll(launched);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [launched]);
 
@@ -153,21 +182,21 @@ export default function BundlePanel({ provider, user, mint: launched }: { provid
 
   const btn = { disabled: busy || !kps.length || !mint || !provider };
   // Funding only moves SOL, so it works before the coin exists.
-  const fundBtn = { disabled: busy || !kps.length || !provider };
+  const fundBtn = { disabled: busy || !kps.length || !provider || (mainnet && !exported) };
 
   return (
     <section className="panel wide">
-      <h2>4 · Bundle wallets (your own, disclosed on the coin page)</h2>
+      <h2>4 · Bundle wallets (your own, disclosed on the coin page){mainnet ? " · MAINNET" : ""}</h2>
       <div className="row">
         <label>Coin mint (defaults to the coin you just launched; not needed to fund)
           <input value={mintIn} onChange={(e) => setMintIn(e.target.value)} placeholder={launched || "mint address"} />
         </label>
         <div className="row">
-          <label>Wallets (1 to 5)
-            <input type="number" min={1} max={5} value={count} onChange={(e) => setCount(Math.max(1, Math.min(5, Number(e.target.value))))} />
+          <label>Wallets (1 to {CL.maxWallets})
+            <input type="number" min={1} max={CL.maxWallets} value={count} onChange={(e) => setCount(Math.max(1, Math.min(CL.maxWallets, Number(e.target.value))))} />
           </label>
-          <label>SOL each (max 2 total)
-            <input type="number" step={0.01} min={0.03} value={solEach} onChange={(e) => setSolEach(Math.max(0.03, Math.min(2 / count, Number(e.target.value))))} />
+          <label>SOL each (max {CL.maxBundleSol} total)
+            <input type="number" step={0.01} min={0.03} value={solEach} onChange={(e) => setSolEach(Math.max(0.03, Math.min(CL.maxBundleSol / count, Number(e.target.value))))} />
           </label>
         </div>
       </div>
@@ -182,10 +211,17 @@ export default function BundlePanel({ provider, user, mint: launched }: { provid
         <button onClick={() => sweep("sell")} {...btn}>Sell all and send SOL home</button>
         <button className="secondary" onClick={() => sweep("tokens")} {...btn}>Send all tokens and SOL home</button>
       </div>
-      <label style={{ display: "flex", gap: 8, alignItems: "center", color: "var(--text)" }}>
-        <input type="checkbox" style={{ width: "auto", margin: 0 }} checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-        Buy with all wallets automatically as soon as my launch finishes (fund them first)
-      </label>
+      {mainnet ? (
+        <p className="note">
+          Mainnet: keys are kept in this tab only. Export them first (funding stays locked until you do), and do not close the
+          tab while the wallets hold funds. Buys are manual, and stop once creator-side wallets hold {CL.maxCreatorSidePct}% of the supply.
+        </p>
+      ) : (
+        <label style={{ display: "flex", gap: 8, alignItems: "center", color: "var(--text)" }}>
+          <input type="checkbox" style={{ width: "auto", margin: 0 }} checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+          Buy with all wallets automatically as soon as my launch finishes (fund them first)
+        </label>
+      )}
       <p className="note">
         "Home" is the wallet you connected ({user ? short(user) : "not connected"}). Selling uses the bonding curve, so the
         price moves. All of this is public on the coin page.

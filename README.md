@@ -36,4 +36,17 @@ mounted at `/data`. Set `PUBLIC_URL` to the site's https address and, on a publi
 `ACCESS_CODE` so strangers can't upload to it. The rules (PNG under 1 MB, 64 to 1024 px, a word
 filter, rate limiting) are ported from `sshrader/gamepad`.
 
-`NEXT_PUBLIC_MAINNET_ENABLED` is reserved for the future mainnet launcher and does nothing yet.
+### Mainnet (off by default)
+
+The LaunchLab page can run on mainnet only when a deployment sets `NEXT_PUBLIC_MAINNET_ENABLED=true`,
+`NEXT_PUBLIC_LAUNCH_CLUSTER=mainnet`, `ALLOW_MAINNET=true`, `MAINNET_RPC_URL` and `ACCESS_CODE` (see
+`.env.example`). What changes on mainnet:
+
+- All RPC goes through `/api/rpc`: a method allowlist, per-IP rate limits, the provider key kept on the
+  server, and sends/simulations only with the access code. The public coin page uses its read-only tier.
+- Caps: first buy 0.1 SOL, bundle wallets 0.3 SOL in total and at most 3, and buys stop once the creator
+  side holds 5% of the supply. Buys are manual (no auto-buy).
+- Bundle-wallet keys are never written to browser storage; funding stays locked until the keys are exported.
+- Launching needs the disclosure checkbox and typing the ticker. The coin page lists every creator-side wallet.
+
+Use a fresh wallet with only what you can afford to lose. Keep devnet and mainnet as separate deployments.

@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import BundlePanel from "./BundlePanel";
+import { CL, LL_CLUSTER, explorerAddr, makeConn } from "@/lib/cluster";
 
-// Devnet-only LaunchLab launcher. Your own Phantom wallet is the creator and signs everything;
+// LaunchLab launcher (devnet unless this deployment is explicitly set to mainnet, see lib/cluster.ts). Your own Phantom wallet is the creator and signs everything;
 // the app never holds a key. Metadata is hosted by this site (/api/metadata).
 
 type Step = { id: number; label: string; status: "run" | "ok" | "warn" | "err"; detail?: string; href?: string };
@@ -18,7 +19,8 @@ export default function LaunchLabPage() {
   const [symbol, setSymbol] = useState("TEST");
   const [description, setDescription] = useState("");
   const [logo, setLogo] = useState<string | null>(null);
-  const [buySol, setBuySol] = useState(0.1);
+  const [buySol, setBuySol] = useState(LL_CLUSTER === "mainnet" ? 0.05 : 0.1);
+  const [confirmText, setConfirmText] = useState("");
   const [accessCode, setAccessCode] = useState("");
   const [ack, setAck] = useState(false);
   const [steps, setSteps] = useState<Step[]>([]);
@@ -30,7 +32,7 @@ export default function LaunchLabPage() {
     const w = window as any;
     const p = w.phantom?.solana ?? w.solana;
     if (!p?.isPhantom) {
-      setError("Phantom was not found. Install it and set it to a devnet network.");
+      setError("Phantom was not found. Install it first.");
       return;
     }
     try {
@@ -89,10 +91,10 @@ export default function LaunchLabPage() {
       mdDone("ok", md.uri, md.uri);
 
       // 2. Launch through LaunchLab. Loaded on demand because the Raydium SDK is large.
-      const { launchOnDevnet } = await import("@/lib/launchlab/launch");
-      const out = await launchOnDevnet(
+      const { launchCoin } = await import("@/lib/launchlab/launch");
+      const out = await launchCoin(
         {
-          rpcUrl: process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com",
+          conn: makeConn(accessCode),
           wallet: provider,
           user,
           name,
@@ -109,12 +111,15 @@ export default function LaunchLabPage() {
     setBusy(false);
   }
 
-  const ready = !!provider && !!logo && !!name && !!symbol && ack && !busy;
+  const mainnet = LL_CLUSTER === "mainnet";
+  // On mainnet the ticker has to be typed back before the launch button unlocks.
+  const confirmed = !mainnet || confirmText.trim() === symbol;
+  const ready = !!provider && !!logo && !!name && !!symbol && ack && confirmed && !busy;
 
   return (
     <>
       <header>
-        <h1>solbund · LaunchLab (devnet)</h1>
+        <h1>solbund · LaunchLab ({CL.label})</h1>
         <a href="/" style={{ color: "var(--accent)" }}>← launcher</a>
       </header>
       <main>
@@ -124,13 +129,27 @@ export default function LaunchLabPage() {
             {user ? `Connected ${short(user)}` : "Connect Phantom"}
           </button>
           <p className="note">
-            RPC in use: <code>{(() => { try { return new URL(process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com").host; } catch { return "invalid URL"; } })()}</code>
-            {process.env.NEXT_PUBLIC_RPC_URL ? "" : " (the public default; NEXT_PUBLIC_RPC_URL is not set)"}
+            {mainnet ? (
+              <>RPC in use: this site's server-side proxy (the provider key never reaches your browser).</>
+            ) : (
+              <>
+                RPC in use: <code>{(() => { try { return new URL(process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com").host; } catch { return "invalid URL"; } })()}</code>
+                {process.env.NEXT_PUBLIC_RPC_URL ? "" : " (the public default; NEXT_PUBLIC_RPC_URL is not set)"}
+              </>
+            )}
           </p>
-          <p className="note">
-            Set Phantom to a devnet network first (Settings → Developer Settings → Testnet Mode → Solana
-            Devnet). Your wallet is the coin's creator and signs the launch; nothing is held by this site.
-          </p>
+          {mainnet ? (
+            <p className="note" style={{ color: "var(--warn)" }}>
+              ⚠ MAINNET: this spends real SOL and cannot be undone. Use a fresh wallet that holds only what you are willing
+              to lose. Caps: first buy up to {CL.maxFirstBuySol} SOL, bundle wallets up to {CL.maxBundleSol} SOL in total,
+              at most {CL.maxWallets} wallets. Every wallet involved is listed publicly on the coin page.
+            </p>
+          ) : (
+            <p className="note">
+              Set Phantom to a devnet network first (Settings → Developer Settings → Testnet Mode → Solana
+              Devnet). Your wallet is the coin's creator and signs the launch; nothing is held by this site.
+            </p>
+          )}
         </section>
 
         <section className="panel">
@@ -150,17 +169,17 @@ export default function LaunchLabPage() {
             <input type="file" accept="image/*" onChange={(e) => onLogo(e.target.files?.[0])} />
           </label>
           {logo && <img src={logo} alt="Coin preview" width={64} height={64} style={{ borderRadius: 8 }} />}
-          <label>Your first buy (devnet SOL, 0 to 5)
+          <label>Your first buy ({mainnet ? "real" : "devnet"} SOL, 0 to {CL.maxFirstBuySol})
             <input
               type="number"
               step={0.05}
               min={0}
-              max={5}
+              max={CL.maxFirstBuySol}
               value={buySol}
-              onChange={(e) => setBuySol(Math.max(0, Math.min(5, Number(e.target.value))))}
+              onChange={(e) => setBuySol(Math.max(0, Math.min(CL.maxFirstBuySol, Number(e.target.value))))}
             />
           </label>
-          <label>Access code (only if the server requires one)
+          <label>Access code {mainnet ? "(required on mainnet)" : "(only if the server requires one)"}
             <input type="password" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
           </label>
         </section>
@@ -169,9 +188,15 @@ export default function LaunchLabPage() {
           <h2>3 · Launch</h2>
           <label style={{ display: "flex", gap: 8, alignItems: "center", color: "var(--text)" }}>
             <input type="checkbox" style={{ width: "auto", margin: 0 }} checked={ack} onChange={(e) => setAck(e.target.checked)} />
-            I understand my wallet is the creator and that its holdings are shown on this coin's public coin page.
+            I understand my wallet is the creator and that its holdings, and those of every bundle wallet I fund, are
+            shown on this coin's public coin page{mainnet ? ", that this uses real money, and that I am responsible for following the laws and platform rules that apply to me" : ""}.
           </label>
-          <button onClick={launch} disabled={!ready}>{busy ? "Working…" : "Launch on devnet"}</button>
+          {mainnet && (
+            <label>Type the ticker ({symbol || "…"}) to confirm a real-money launch
+              <input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder={symbol} />
+            </label>
+          )}
+          <button onClick={launch} disabled={!ready}>{busy ? "Working…" : mainnet ? "Launch on MAINNET" : "Launch on devnet"}</button>
           {error && <p className="note" style={{ color: "var(--warn)" }}>⚠ {error}</p>}
           {steps.length > 0 && (
             <ol className="log" style={{ marginTop: 12 }}>
@@ -192,16 +217,16 @@ export default function LaunchLabPage() {
           {result?.signature && (
             <p className="note">
               Mint <code style={{ wordBreak: "break-all" }}>{result.mint}</code> ·{" "}
-              <a href={`/coin?mint=${result.mint}&cluster=devnet`} style={{ color: "var(--accent)" }}>coin page</a>
+              <a href={`/coin?mint=${result.mint}&cluster=${mainnet ? "mainnet" : "devnet"}`} style={{ color: "var(--accent)" }}>coin page</a>
               {" · "}
-              <a href={`https://explorer.solana.com/address/${result.mint}?cluster=devnet`} target="_blank" rel="noreferrer" style={{ color: "var(--accent)" }}>
+              <a href={explorerAddr(result.mint)} target="_blank" rel="noreferrer" style={{ color: "var(--accent)" }}>
                 Explorer
               </a>
             </p>
           )}
         </section>
 
-        <BundlePanel provider={provider} user={user} mint={result?.mint ?? ""} />
+        <BundlePanel provider={provider} user={user} mint={result?.mint ?? ""} accessCode={accessCode} />
       </main>
     </>
   );

@@ -4,6 +4,8 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Connection, clusterApiUrl } from "@solana/web3.js";
 import { buildCoinReport, type CoinReport } from "@/lib/coin";
+import { makeConn } from "@/lib/cluster";
+import { MAINNET_ENABLED } from "@/lib/config";
 
 type Cluster = "devnet" | "testnet" | "mainnet-beta";
 const short = (a?: string) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : "—");
@@ -11,7 +13,8 @@ const short = (a?: string) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : "—");
 function Coin() {
   const params = useSearchParams();
   const mint = params.get("mint") ?? "";
-  const cluster = (params.get("cluster") ?? "testnet") as Cluster;
+  const raw = params.get("cluster") ?? "testnet";
+  const cluster = (raw === "mainnet" ? "mainnet-beta" : raw) as Cluster;
   const [report, setReport] = useState<CoinReport | null>(null);
   const [progress, setProgress] = useState("Loading…");
   const [error, setError] = useState("");
@@ -20,12 +23,16 @@ function Coin() {
     if (!mint) return;
     (async () => {
       try {
-        const conn = new Connection(
+        // Mainnet reads go through this site's read-only proxy so no provider key is in the browser.
+        const conn =
+          cluster === "mainnet-beta" && MAINNET_ENABLED
+            ? makeConn("", "mainnet")
+            : new Connection(
           process.env.NEXT_PUBLIC_ANALYSIS_RPC_URL ||
             (cluster === "devnet" ? process.env.NEXT_PUBLIC_RPC_URL : undefined) ||
             clusterApiUrl(cluster),
           "confirmed"
-        );
+            );
         setReport(await buildCoinReport(conn, mint, setProgress));
       } catch (e) {
         setError((e as Error).message);
@@ -47,7 +54,7 @@ function Coin() {
           <p style={{ margin: 0 }}>
             <code style={{ wordBreak: "break-all" }}>{mint}</code> · {cluster} ·{" "}
             <a
-              href={`https://explorer.solana.com/address/${mint}?cluster=${cluster}`}
+              href={`https://explorer.solana.com/address/${mint}${cluster === "mainnet-beta" ? "" : "?cluster=" + cluster}`}
               target="_blank"
               rel="noreferrer"
               style={{ color: "var(--accent)" }}

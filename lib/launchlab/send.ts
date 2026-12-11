@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { explorerSig } from "../cluster";
 // Ported from sshrader/gamepad src/common.js (sending and approval timing only).
 // Transactions are good for about 30 seconds, public RPCs rate-limit sends, and wallets can be slow
 // to approve, so this re-asks for a fresh blockhash if approval was late and sends at a gentle pace.
@@ -24,7 +25,7 @@ export async function phase(step, label, fn) {
   }
 }
 
-export const explorerTx = (sig) => "https://explorer.solana.com/tx/" + sig + "?cluster=devnet";
+export const explorerTx = (sig) => explorerSig(sig);
 
 const isRateLimit = (e) => /\b429\b|too many requests/i.test(String((e && e.message) || e));
 export const SEND_GAP = 1200;

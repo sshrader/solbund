@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Connection, clusterApiUrl } from "@solana/web3.js";
 import { analyzeMint, type Analysis } from "@/lib/analyze";
+import { makeConn } from "@/lib/cluster";
+import { MAINNET_ENABLED } from "@/lib/config";
 
 type Cluster = "devnet" | "testnet" | "mainnet-beta";
 const short = (a?: string) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : "—");
@@ -21,12 +23,15 @@ export default function AnalyzePage() {
     setError("");
     setResult(null);
     try {
-      const conn = new Connection(
+      const conn =
+        cluster === "mainnet-beta" && MAINNET_ENABLED && !rpc.trim()
+          ? makeConn("", "mainnet")
+          : new Connection(
         rpc.trim() ||
           (cluster === "devnet" ? process.env.NEXT_PUBLIC_RPC_URL : undefined) ||
           clusterApiUrl(cluster),
         "confirmed"
-      );
+          );
       setResult(await analyzeMint(conn, mint, { onProgress: setProgress }));
     } catch (e) {
       setError((e as Error).message);

@@ -17,9 +17,11 @@ export function dirs() {
 }
 
 // Optional shared secret. If ACCESS_CODE is set, callers must send it in x-access-code.
+// When mainnet is allowed on this server (ALLOW_MAINNET=true) a code is mandatory: with none set,
+// every protected route refuses instead of being open.
 export function accessOk(req: Request): boolean {
   const code = (process.env.ACCESS_CODE ?? "").trim();
-  if (!code) return true;
+  if (!code) return process.env.ALLOW_MAINNET !== "true";
   const given = req.headers.get("x-access-code") ?? "";
   const a = crypto.createHash("sha256").update(given).digest();
   const b = crypto.createHash("sha256").update(code).digest();

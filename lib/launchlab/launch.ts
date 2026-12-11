@@ -1,9 +1,9 @@
 // @ts-nocheck
-// Devnet-only LaunchLab launch, ported from sshrader/gamepad src/launch.js (single coin, no fee
+// LaunchLab launch (devnet by default; mainnet only when lib/cluster.ts says so), ported from sshrader/gamepad src/launch.js (single coin, no fee
 // claiming or platform setup). The creator's own wallet signs; nothing here holds a key.
 // It builds one Raydium LaunchLab launch with an optional first buy, checks the transaction
 // (guard.ts), dry-runs it, has the wallet approve it, and sends it.
-import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
+import { Keypair, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { NATIVE_MINT } from "@solana/spl-token";
 import {
   DEV_API_URLS,
@@ -14,52 +14,55 @@ import {
   getPdaLaunchpadConfigId,
 } from "@raydium-io/raydium-sdk-v2";
 import BN from "bn.js";
+import { CL, LL_CLUSTER } from "../cluster";
 import { checkLaunchTx } from "./guard";
 import { vaultPair, withUpgradedVaults } from "./vaults";
 import { explorerTx, message, phase, sendAndPoll, signInTime } from "./send";
 
-export const DEVNET_PROGRAM = "DRay6fNdQ5J82H7xV6uq2aV3mNrUZ1J4PgSKsWgptcm6";
-// Raydium's own platform config on devnet (used when you have no platform account of your own).
-export const DEVNET_PLATFORM = "2Jx4KTDrVSdWNazuGpcA8n3ZLTRGGBDxAWhuKe2Xcj2a";
+// Program and platform for the configured cluster (lib/cluster.ts). The platform is Raydium's own
+// config, used when you have no platform account of your own.
+export const LL_PROGRAM = CL.program;
+export const LL_PLATFORM = CL.platform;
 const MAINNET_GENESIS = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
 const COST_PER_COIN = 0.03; // rough rent and network fees for one launch, in SOL
 
 // step(label) returns done(status, detail, href). Returns { mint, signature, atomic, error, buyError }.
-export async function launchOnDevnet({ rpcUrl, wallet, user, name, symbol, uri, buySol }, step) {
+export async function launchCoin({ conn, wallet, user, name, symbol, uri, buySol }, step) {
   const userKey = new PublicKey(user);
-  const program = new PublicKey(DEVNET_PROGRAM);
-  const platformKey = new PublicKey(DEVNET_PLATFORM);
-  const conn = new Connection(rpcUrl, "confirmed");
+  const program = new PublicKey(LL_PROGRAM);
+  const platformKey = new PublicKey(LL_PLATFORM);
+  if (buySol > CL.maxFirstBuySol) throw new Error("The first buy is capped at " + CL.maxFirstBuySol + " SOL on " + CL.label + ".");
 
   const ctx = await phase(step, "Network and wallet check", async (done) => {
-    // This build only launches on devnet; refuse if the RPC is answering as mainnet.
-    if ((await conn.getGenesisHash()) === MAINNET_GENESIS)
-      throw new Error("This RPC is mainnet. This build launches on devnet only.");
+    // The RPC must be answering as the cluster this build is set to, and no other.
+    const isMain = (await conn.getGenesisHash()) === MAINNET_GENESIS;
+    if (LL_CLUSTER === "devnet" && isMain) throw new Error("This RPC is mainnet. This deployment launches on devnet only.");
+    if (LL_CLUSTER === "mainnet" && !isMain) throw new Error("This RPC is not mainnet.");
     const configId = getPdaLaunchpadConfigId(program, NATIVE_MINT, 0, 0).publicKey; // SOL pairs, constant product curve
     const [conf, plat, bal] = await Promise.all([
       conn.getAccountInfo(configId),
       conn.getAccountInfo(platformKey),
       conn.getBalance(userKey),
     ]);
-    if (!conf) throw new Error("The LaunchLab curve settings were not found on devnet.");
-    if (!plat || !plat.owner.equals(program)) throw new Error("The platform account was not found on devnet.");
+    if (!conf) throw new Error("The LaunchLab curve settings were not found on " + CL.label + ".");
+    if (!plat || !plat.owner.equals(program)) throw new Error("The platform account was not found on " + CL.label + ".");
     const need = buySol * 1.03 + COST_PER_COIN;
     if (bal / LAMPORTS_PER_SOL < need)
       throw new Error(
-        "This wallet has " + (bal / LAMPORTS_PER_SOL).toFixed(3) + " devnet SOL and the launch needs about " + need.toFixed(3) + " SOL."
+        "This wallet has " + (bal / LAMPORTS_PER_SOL).toFixed(3) + " SOL and the launch needs about " + need.toFixed(3) + " SOL."
       );
-    done("ok", "Devnet, " + (bal / LAMPORTS_PER_SOL).toFixed(3) + " SOL available");
+    done("ok", CL.label + ", " + (bal / LAMPORTS_PER_SOL).toFixed(3) + " SOL available");
     return { configId, configInfo: LaunchpadConfig.decode(conf.data), platform: PlatformConfig.decode(plat.data) };
   });
 
   const raydium = await Raydium.load({
     connection: conn,
     owner: userKey,
-    cluster: "devnet",
+    cluster: LL_CLUSTER,
     disableFeatureCheck: true,
     disableLoadToken: true,
     blockhashCommitment: "confirmed",
-    urlConfigs: DEV_API_URLS,
+    ...(LL_CLUSTER === "devnet" ? { urlConfigs: DEV_API_URLS } : {}),
   });
 
   const mint = Keypair.generate();
@@ -100,7 +103,7 @@ export async function launchOnDevnet({ rpcUrl, wallet, user, name, symbol, uri, 
     const pairs = [vaultPair.platform(program, platformKey, NATIVE_MINT), vaultPair.creator(program, userKey, NATIVE_MINT)];
     let sim = await simulate(txs[0]);
     // InvalidInput (6002) on the first buy: this program version wants the newer fee vault addresses.
-    if (sim.value.err && /"Custom":6002/.test(JSON.stringify(sim.value.err)) && (sim.value.logs || []).some((l) => /buy_exact_in/.test(l))) {
+    if (LL_CLUSTER === "devnet" && sim.value.err && /"Custom":6002/.test(JSON.stringify(sim.value.err)) && (sim.value.logs || []).some((l) => /buy_exact_in/.test(l))) {
       const next = [];
       for (let i = 0; i < txs.length; i++) {
         const tx = await withUpgradedVaults(conn, txs[i], program, pairs);
