@@ -33,6 +33,13 @@ export async function POST(req: Request) {
   const name = text(input.name, 32);
   const symbol = text(input.symbol, 10);
   const description = text(input.description, 500);
+  // Optional links. Only plain http(s) URLs are kept.
+  const link = (v: unknown) => {
+    const t = text(v, 200);
+    return /^https?:\/\/[^\s"<>]+$/i.test(t) ? t : "";
+  };
+  const website = link(input.website);
+  const twitter = link(input.twitter);
   if (!name) return err("Name is required.", 400);
   if (!/^[A-Za-z0-9$._-]{1,10}$/.test(symbol)) return err("Ticker must be 1 to 10 letters or digits.", 400);
   if (badWords(name) || badWords(symbol) || badWords(description))
@@ -45,7 +52,7 @@ export async function POST(req: Request) {
   const image = `${base}/images/${id}.png`;
   fs.writeFileSync(
     path.join(meta, id + ".json"),
-    JSON.stringify({ name, symbol, description, image, external_url: base }, null, 2)
+    JSON.stringify({ name, symbol, description, image, external_url: website || base, ...(website ? { website } : {}), ...(twitter ? { twitter } : {}) }, null, 2)
   );
   return NextResponse.json({ id, uri: `${base}/metadata/${id}.json`, image }, { status: 201 });
 }

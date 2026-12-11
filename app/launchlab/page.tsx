@@ -19,6 +19,8 @@ export default function LaunchLabPage() {
   const [name, setName] = useState("Test Coin");
   const [symbol, setSymbol] = useState("TEST");
   const [description, setDescription] = useState("");
+  const [website, setWebsite] = useState("");
+  const [twitter, setTwitter] = useState("");
   const [logo, setLogo] = useState<string | null>(null);
   const [buySol, setBuySol] = useState(LL_CLUSTER === "mainnet" ? 0.05 : 0.1);
   const [confirmText, setConfirmText] = useState("");
@@ -95,7 +97,7 @@ export default function LaunchLabPage() {
       const res = await fetch("/api/metadata", {
         method: "POST",
         headers: { "content-type": "application/json", "x-access-code": accessCode },
-        body: JSON.stringify({ name, symbol, description, logo }),
+        body: JSON.stringify({ name, symbol, description, logo, website, twitter }),
       });
       const md = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -130,61 +132,65 @@ export default function LaunchLabPage() {
   // On mainnet the ticker has to be typed back before the launch button unlocks.
   const confirmed = !mainnet || confirmText.trim() === symbol;
   const ready = !!provider && !!logo && !!name && !!symbol && ack && confirmed && !busy && !mintErr;
+  const presets = (mainnet ? [0.05, 0.1, 0.5, 1] : [0.1, 0.5, 1, 2, 5]).filter((v) => v <= CL.maxFirstBuySol);
+  const rpcHost = (() => {
+    if (mainnet) return "server proxy";
+    try { return new URL(process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com").host; } catch { return "invalid URL"; }
+  })();
 
   return (
     <>
       <header>
-        <h1>solbund · LaunchLab ({CL.label})</h1>
-        <span><a href="/fees" style={{ color: "var(--accent)", marginRight: 12 }}>Fees</a><a href="/" style={{ color: "var(--accent)" }}>← launcher</a></span>
+        <h1>solbund</h1>
+        <span>
+          <a href="/fees" style={{ color: "var(--accent)", marginRight: 12 }}>Fees</a>
+          <a href="/" style={{ color: "var(--accent)" }}>← launcher</a>
+        </span>
       </header>
-      <main>
-        <section className="panel">
-          <h2>1 · Wallet</h2>
-          <button className="secondary" onClick={connect} disabled={busy}>
-            {user ? `Connected ${short(user)}` : "Connect Phantom"}
-          </button>
-          <p className="note">
-            {mainnet ? (
-              <>RPC in use: this site's server-side proxy (the provider key never reaches your browser).</>
-            ) : (
-              <>
-                RPC in use: <code>{(() => { try { return new URL(process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com").host; } catch { return "invalid URL"; } })()}</code>
-                {process.env.NEXT_PUBLIC_RPC_URL ? "" : " (the public default; NEXT_PUBLIC_RPC_URL is not set)"}
-              </>
-            )}
-          </p>
-          {mainnet ? (
-            <p className="note" style={{ color: "var(--warn)" }}>
-              ⚠ MAINNET: this spends real SOL and cannot be undone. Use a fresh wallet that holds only what you are willing
-              to lose. Caps: first buy up to {CL.maxFirstBuySol} SOL, bundle wallets up to {CL.maxBundleSol} SOL in total,
-              at most {CL.maxWallets} wallets. Every wallet involved is listed publicly on the coin page.
-            </p>
-          ) : (
-            <p className="note">
-              Set Phantom to a devnet network first (Settings → Developer Settings → Testnet Mode → Solana
-              Devnet). Your wallet is the coin's creator and signs the launch; nothing is held by this site.
-            </p>
-          )}
-        </section>
-
-        <section className="panel">
-          <h2>2 · Coin</h2>
-          <div className="row">
-            <label>Name
-              <input value={name} onChange={(e) => setName(e.target.value)} />
-            </label>
-            <label>Symbol
-              <input value={symbol} onChange={(e) => setSymbol(e.target.value.toUpperCase())} />
-            </label>
+      <div className="deploy-wrap">
+        <div className="deploy">
+          <div className="top">
+            <h2 className="title">Token Deploy</h2>
+            <button className="chip" onClick={connect} disabled={busy} style={{ cursor: "pointer" }}>
+              {user ? `${short(user)}` : "Connect Phantom"}
+            </button>
           </div>
-          <label>Description
-            <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
-          </label>
-          <label>Coin image (cropped to a 512 px square)
-            <input type="file" accept="image/*" onChange={(e) => onLogo(e.target.files?.[0])} />
-          </label>
-          {logo && <img src={logo} alt="Coin preview" width={64} height={64} style={{ borderRadius: 8 }} />}
-          <label>Your first buy ({mainnet ? "real" : "devnet"} SOL, 0 to {CL.maxFirstBuySol})
+          <p className="note" style={{ marginTop: 0 }}>
+            {CL.label} · RPC: <code>{rpcHost}</code>
+            {mainnet ? " · real SOL. Use a fresh wallet." : ""}
+          </p>
+
+          <div className="grid2">
+            <div>
+              <div className="lbl"><span>Name</span><span>{name.length}/32</span></div>
+              <input value={name} maxLength={32} placeholder="Token name" onChange={(e) => setName(e.target.value)} />
+            </div>
+            <div>
+              <div className="lbl"><span>Symbol</span><span>{symbol.length}/10</span></div>
+              <input value={symbol} maxLength={10} placeholder="Symbol" onChange={(e) => setSymbol(e.target.value.toUpperCase())} />
+            </div>
+          </div>
+
+          <div className="lbl"><span>Website</span></div>
+          <input value={website} placeholder="https://example.com" onChange={(e) => setWebsite(e.target.value)} />
+          <div className="lbl"><span>Post</span></div>
+          <input value={twitter} placeholder="https://x.com/…" onChange={(e) => setTwitter(e.target.value)} />
+          <div className="lbl"><span>Description</span></div>
+          <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+
+          <div className="lbl"><span>Select image</span></div>
+          <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+            <label className="imgbox" style={{ margin: 0 }}>
+              {logo ? <img src={logo} alt="Coin preview" /> : "+"}
+              <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => onLogo(e.target.files?.[0])} />
+            </label>
+            <span className="note">{logo ? "Cropped to a 512 px square" : "No image selected"}</span>
+          </div>
+
+          <div className="presets">
+            {presets.map((v) => (
+              <button key={v} className={"preset" + (buySol === v ? " on" : "")} onClick={() => setBuySol(v)}>{v}</button>
+            ))}
             <input
               type="number"
               step={0.05}
@@ -192,32 +198,41 @@ export default function LaunchLabPage() {
               max={CL.maxFirstBuySol}
               value={buySol}
               onChange={(e) => setBuySol(Math.max(0, Math.min(CL.maxFirstBuySol, Number(e.target.value))))}
+              style={{ textAlign: "center" }}
+              aria-label="First buy in SOL"
             />
-          </label>
-          <label>Custom mint keypair (optional, for a vanity address; leave blank for a random one)
-            <input type="password" value={mintSecret} onChange={(e) => setMintSecret(e.target.value)} placeholder="base58 secret key or [12,34,…] from solana-keygen grind" />
-          </label>
-          {mintKey && <p className="note">The coin will launch at <code style={{ wordBreak: "break-all" }}>{mintKey.publicKey.toBase58()}</code></p>}
-          {mintErr && <p className="note" style={{ color: "var(--warn)" }}>⚠ {mintErr}</p>}
-          <label>Access code {mainnet ? "(required on mainnet)" : "(only if the server requires one)"}
-            <input type="password" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
-          </label>
-        </section>
+          </div>
+          <p className="note">First buy in SOL (max {CL.maxFirstBuySol}).</p>
 
-        <section className="panel wide">
-          <h2>3 · Launch</h2>
-          <label style={{ display: "flex", gap: 8, alignItems: "center", color: "var(--text)" }}>
-            <input type="checkbox" style={{ width: "auto", margin: 0 }} checked={ack} onChange={(e) => setAck(e.target.checked)} />
-            I understand my wallet is the creator and that its holdings, and those of every bundle wallet I fund, are
-            shown on this coin's public coin page{mainnet ? ", that this uses real money, and that I am responsible for following the laws and platform rules that apply to me" : ""}.
+          <details>
+            <summary>Advanced</summary>
+            <div className="lbl"><span>Custom mint keypair (vanity address)</span></div>
+            <input type="password" value={mintSecret} onChange={(e) => setMintSecret(e.target.value)} placeholder="base58 secret key or [12,34,…] from solana-keygen grind" />
+            {mintKey && <p className="note">Launches at <code style={{ wordBreak: "break-all" }}>{mintKey.publicKey.toBase58()}</code></p>}
+            {mintErr && <p className="note" style={{ color: "var(--warn)" }}>⚠ {mintErr}</p>}
+            <div className="lbl"><span>Access code {mainnet ? "(required on mainnet)" : "(only if the server requires one)"}</span></div>
+            <input type="password" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
+          </details>
+
+          <label className="ack">
+            <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+            <span>
+              I understand my wallet is the creator and that its holdings, and those of every bundle wallet I fund, are
+              shown on this coin's public coin page
+              {mainnet ? ", that this uses real money, and that I am responsible for following the laws and platform rules that apply to me" : ""}.
+            </span>
           </label>
           {mainnet && (
-            <label>Type the ticker ({symbol || "…"}) to confirm a real-money launch
+            <>
+              <div className="lbl"><span>Type the ticker ({symbol || "…"}) to confirm a real-money launch</span></div>
               <input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder={symbol} />
-            </label>
+            </>
           )}
-          <button onClick={launch} disabled={!ready}>{busy ? "Working…" : mainnet ? "Launch on MAINNET" : "Launch on devnet"}</button>
+          <button className="go" onClick={launch} disabled={!ready}>
+            {busy ? "Working…" : `Deploy ◎ ${buySol}${mainnet ? " on MAINNET" : ""}`}
+          </button>
           {error && <p className="note" style={{ color: "var(--warn)" }}>⚠ {error}</p>}
+
           {steps.length > 0 && (
             <ol className="log" style={{ marginTop: 12 }}>
               {steps.map((s) => (
@@ -239,14 +254,11 @@ export default function LaunchLabPage() {
               Mint <code style={{ wordBreak: "break-all" }}>{result.mint}</code> ·{" "}
               <a href={`/coin?mint=${result.mint}&cluster=${mainnet ? "mainnet" : "devnet"}`} style={{ color: "var(--accent)" }}>coin page</a>
               {" · "}
-              <a href={explorerAddr(result.mint)} target="_blank" rel="noreferrer" style={{ color: "var(--accent)" }}>
-                Explorer
-              </a>
+              <a href={explorerAddr(result.mint)} target="_blank" rel="noreferrer" style={{ color: "var(--accent)" }}>Explorer</a>
             </p>
           )}
-        </section>
-
-      </main>
+        </div>
+      </div>
     </>
   );
 }
