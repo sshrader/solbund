@@ -165,3 +165,5 @@ a { color: var(--accent); }
 @keyframes blink { 0%,100% { opacity: .15; } 40%,60% { opacity: 1; } }
 @media (max-width: 860px) { .tiles, .tiles.three { grid-template-columns: 1fr 1fr; } .hero-text h1 { font-size: 30px; } }
 @media (prefers-reduced-motion: reduce) { .flow-line, .ring, .breathe, .lab { animation: none; } .pulse { display: none; } }
+
+.side .brand { display: flex; align-items: center; gap: 10px; }

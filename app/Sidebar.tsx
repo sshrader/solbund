@@ -16,7 +16,7 @@ export default function Sidebar() {
   const path = usePathname() || "/";
   return (
     <nav className="side">
-      <a href="/" className="brand">solbund</a>
+      <a href="/" className="brand"><img src="/logo.svg" alt="" width={26} height={26} />solbund</a>
       <div className="links">
         {ITEMS.map((i) => {
           const on = i.href === "/" ? path === "/" : path.startsWith(i.href);
