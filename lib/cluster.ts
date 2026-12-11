@@ -54,7 +54,7 @@ export const CLUSTERS: Record<LLCluster, ClusterInfo> = {
     maxCreatorSidePct: 5,
     persistKeys: false,
     jito: true,
-    maxAtomicSol: 1,
+    maxAtomicSol: 3,
     tipLamports: 50_000,
     real: true,
   },
