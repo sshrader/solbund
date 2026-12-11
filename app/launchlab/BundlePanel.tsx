@@ -21,6 +21,7 @@ export default function BundlePanel({ provider, user, mint: launched }: { provid
   const [rows, setRows] = useState<Row[]>([]);
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [auto, setAuto] = useState(false);
 
   const mint = (mintIn || launched).trim();
   const conn = () => new Connection(process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com", "confirmed");
@@ -95,18 +96,23 @@ export default function BundlePanel({ provider, user, mint: launched }: { provid
       await b.fundWallets(conn(), provider, user, kps.map((k) => ({ address: k.publicKey.toBase58(), sol: solEach })), note);
     });
 
-  const buyAll = () =>
+  // All wallets buy at the same moment (in parallel) so their buys land within a slot or two of each other.
+  const buyAll = (m: string = mint) =>
     act("Buy from the curve with each wallet", async () => {
       const b = await lib();
-      for (const [i, kp] of kps.entries()) {
-        try {
-          await b.buy(conn(), kp, mint, Math.max(0.01, solEach - 0.02), user);
-          note(`  ✓ wallet ${i + 1} bought`);
-        } catch (e) {
-          note(`  ✗ wallet ${i + 1}: ${(e as Error).message}`);
-        }
-      }
+      const results = await Promise.allSettled(
+        kps.map((kp) => b.buy(conn(), kp, m, Math.max(0.01, solEach - 0.02), user))
+      );
+      results.forEach((r, i) =>
+        note(r.status === "fulfilled" ? `  ✓ wallet ${i + 1} bought` : `  ✗ wallet ${i + 1}: ${(r.reason as Error).message}`)
+      );
     });
+
+  // Optional: buy automatically as soon as a launch on this page finishes.
+  useEffect(() => {
+    if (auto && launched && kps.length && !busy) void buyAll(launched);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [launched]);
 
   const sellOne = (i: number, pct: number) =>
     act(`Sell ${pct}% from wallet ${i + 1}`, async () => {
@@ -169,13 +175,17 @@ export default function BundlePanel({ provider, user, mint: launched }: { provid
         <button className="secondary" onClick={generate} disabled={busy}>Generate wallets</button>
         <button className="secondary" onClick={exportKeys} disabled={!kps.length}>Export keys</button>
         <button className="secondary" onClick={fund} {...fundBtn}>Fund from my wallet</button>
-        <button className="secondary" onClick={buyAll} {...btn}>Buy with each wallet</button>
+        <button className="secondary" onClick={() => buyAll()} {...btn}>Buy with each wallet</button>
         <button className="secondary" onClick={refresh} disabled={busy || !kps.length}>Refresh balances</button>
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
         <button onClick={() => sweep("sell")} {...btn}>Sell all and send SOL home</button>
         <button className="secondary" onClick={() => sweep("tokens")} {...btn}>Send all tokens and SOL home</button>
       </div>
+      <label style={{ display: "flex", gap: 8, alignItems: "center", color: "var(--text)" }}>
+        <input type="checkbox" style={{ width: "auto", margin: 0 }} checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+        Buy with all wallets automatically as soon as my launch finishes (fund them first)
+      </label>
       <p className="note">
         "Home" is the wallet you connected ({user ? short(user) : "not connected"}). Selling uses the bonding curve, so the
         price moves. All of this is public on the coin page.
