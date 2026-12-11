@@ -124,6 +124,10 @@ export default function LaunchLabPage() {
             {user ? `Connected ${short(user)}` : "Connect Phantom"}
           </button>
           <p className="note">
+            RPC in use: <code>{(() => { try { return new URL(process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com").host; } catch { return "invalid URL"; } })()}</code>
+            {process.env.NEXT_PUBLIC_RPC_URL ? "" : " (the public default; NEXT_PUBLIC_RPC_URL is not set)"}
+          </p>
+          <p className="note">
             Set Phantom to a devnet network first (Settings → Developer Settings → Testnet Mode → Solana
             Devnet). Your wallet is the coin's creator and signs the launch; nothing is held by this site.
           </p>
