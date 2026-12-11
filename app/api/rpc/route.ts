@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminOk, clientIp, limited } from "@/lib/serverStore";
+import { codeOk, clientIp, limited } from "@/lib/serverStore";
 
 // Server-side JSON-RPC proxy for MAINNET. The browser never sees the provider URL or key, and it
 // can only call a short list of methods. No private key ever reaches this server: the browser sends
@@ -8,9 +8,9 @@ import { adminOk, clientIp, limited } from "@/lib/serverStore";
 // Two tiers:
 //   read   - what the public coin page needs (account/holder/history lookups). Open, tightly rate
 //            limited per IP.
-//   write  - sendTransaction and simulateTransaction. Needs the admin token (x-admin-token), and the
+//   write  - sendTransaction and simulateTransaction. Needs the access code (x-access-code), and the
 //            server refuses everything if ALLOW_MAINNET is not "true", MAINNET_RPC_URL is unset, or
-//            ADMIN_TOKEN is unset.
+//            ACCESS_CODE is unset.
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,7 +46,7 @@ const fail = (error: string, status: number) => NextResponse.json({ error }, { s
 export async function POST(req: Request) {
   const upstream = (process.env.MAINNET_RPC_URL ?? "").trim();
   if (process.env.ALLOW_MAINNET !== "true" || !upstream) return fail("Mainnet RPC is not enabled on this server.", 503);
-  if (!(process.env.ADMIN_TOKEN ?? "").trim()) return fail("The server has no ADMIN_TOKEN set.", 503);
+  if (!(process.env.ACCESS_CODE ?? "").trim()) return fail("The server has no ACCESS_CODE set.", 503);
 
   const raw = await req.text();
   if (raw.length > 8000) return fail("Request too large.", 413);
@@ -59,13 +59,13 @@ export async function POST(req: Request) {
   const calls = Array.isArray(body) ? body : [body];
   if (!calls.length || calls.length > 10) return fail("Bad request.", 400);
 
-  const authed = adminOk(req);
+  const authed = codeOk(req);
   const ip = clientIp(req);
   let writes = 0;
   for (const c of calls) {
     if (!c || typeof c.method !== "string" || !Array.isArray(c.params ?? [])) return fail("Bad request.", 400);
     if (WRITE.has(c.method)) {
-      if (!authed) return fail("Admin token required.", 401);
+      if (!authed) return fail("Access code required.", 401);
       writes++;
     } else if (!READ.has(c.method)) {
       return fail("Method not allowed: " + c.method, 403);

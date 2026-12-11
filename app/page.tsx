@@ -37,7 +37,7 @@ export default function LaunchLabPage() {
       mintErr = "That is not a valid keypair.";
     }
   }
-  const [adminToken, setAdminToken] = useState("");
+  const [accessCode, setAccessCode] = useState("");
   const [ack, setAck] = useState(false);
   const [steps, setSteps] = useState<Step[]>([]);
   const [result, setResult] = useState<Result | null>(null);
@@ -96,7 +96,7 @@ export default function LaunchLabPage() {
       const mdDone = step("Save coin metadata");
       const res = await fetch("/api/metadata", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-admin-token": adminToken },
+        headers: { "content-type": "application/json", "x-access-code": accessCode },
         body: JSON.stringify({ name, symbol, description, logo, website, twitter }),
       });
       const md = await res.json().catch(() => ({}));
@@ -110,7 +110,7 @@ export default function LaunchLabPage() {
       const { launchCoin } = await import("@/lib/launchlab/launch");
       const out = await launchCoin(
         {
-          conn: makeConn(adminToken),
+          conn: makeConn(accessCode),
           wallet: provider,
           user,
           name,
@@ -142,10 +142,6 @@ export default function LaunchLabPage() {
     <>
       <header>
         <h1>solbund</h1>
-        <span>
-          <a href="/fees" style={{ color: "var(--accent)", marginRight: 12 }}>Fees</a>
-          <a href="/analyze" style={{ color: "var(--accent)" }}>Analyze</a>
-        </span>
       </header>
       <div className="deploy-wrap">
         <div className="deploy">
@@ -212,8 +208,8 @@ export default function LaunchLabPage() {
             {mintErr && <p className="note" style={{ color: "var(--warn)" }}>⚠ {mintErr}</p>}
             {mainnet && (
               <>
-                <div className="lbl"><span>Admin token (required on mainnet)</span></div>
-                <input type="password" value={adminToken} onChange={(e) => setAdminToken(e.target.value)} />
+                <div className="lbl"><span>Access code (required on mainnet)</span></div>
+                <input type="password" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
               </>
             )}
           </details>

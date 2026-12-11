@@ -11,7 +11,7 @@ const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 export default function FeesPage() {
   const [provider, setProvider] = useState<any>(null);
   const [user, setUser] = useState("");
-  const [adminToken, setAdminToken] = useState("");
+  const [accessCode, setAccessCode] = useState("");
   const [info, setInfo] = useState<any>(null);
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -34,7 +34,7 @@ export default function FeesPage() {
     setBusy(true);
     try {
       const { readFees } = await import("@/lib/launchlab/fees");
-      setInfo(await readFees(makeConn(adminToken), user));
+      setInfo(await readFees(makeConn(accessCode), user));
     } catch (e) {
       note("✗ " + (e as Error).message);
     }
@@ -46,7 +46,7 @@ export default function FeesPage() {
     note("Claiming creator fees (approve in your wallet)…");
     try {
       const { claimCreatorFees } = await import("@/lib/launchlab/fees");
-      const sigs = await claimCreatorFees(makeConn(adminToken), provider, user, note);
+      const sigs = await claimCreatorFees(makeConn(accessCode), provider, user, note);
       note("✓ Claimed: " + sigs.map((s) => explorerSig(s)).join(" "));
       await check();
     } catch (e) {
@@ -67,8 +67,8 @@ export default function FeesPage() {
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end" }}>
             <button className="secondary" onClick={connect} disabled={busy}>{user ? `Connected ${short(user)}` : "Connect Phantom"}</button>
             {CL.real && (
-              <label>Admin token (required on mainnet)
-                <input type="password" value={adminToken} onChange={(e) => setAdminToken(e.target.value)} />
+              <label>Access code (required on mainnet)
+                <input type="password" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
               </label>
             )}
             <button onClick={check} disabled={busy || !user}>Check fees</button>

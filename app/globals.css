@@ -87,3 +87,22 @@ ol.log li:last-child { color: var(--text); }
 .deploy .ack input { width: auto; margin: 3px 0 0; }
 .deploy details { margin-top: 12px; color: var(--muted); font-size: 12px; }
 .deploy details summary { cursor: pointer; }
+
+/* App shell with left sidebar */
+.shell { display: flex; min-height: 100vh; }
+.content { flex: 1; min-width: 0; }
+.side { width: 220px; flex: none; border-right: 1px solid #1d1d1d; background: #0a0a0a; padding: 16px 12px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+.side .brand { font-size: 18px; font-weight: 700; color: var(--text); text-decoration: none; padding: 6px 10px 18px; }
+.side .links { display: flex; flex-direction: column; gap: 4px; }
+.side .links a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; color: var(--muted); text-decoration: none; font-weight: 600; }
+.side .links a:hover { color: var(--text); background: #141414; }
+.side .links a.on { color: var(--text); background: #1a1a1a; }
+.side .ic { width: 18px; text-align: center; opacity: .9; }
+.side .net { margin-top: auto; text-align: center; font-size: 12px; padding: 8px; border: 1px solid #262626; border-radius: 999px; color: var(--muted); }
+.side .net.real { color: var(--warn); border-color: #5a3d10; }
+ol.steps { padding-left: 20px; } ol.steps li { margin-bottom: 8px; }
+@media (max-width: 860px) {
+  .shell { flex-direction: column; }
+  .side { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; border-right: 0; border-bottom: 1px solid #1d1d1d; }
+  .side .brand { padding: 4px 8px; } .side .links { flex-direction: row; flex-wrap: wrap; } .side .net { margin: 0 0 0 auto; }
+}

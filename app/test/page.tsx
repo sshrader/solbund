@@ -26,7 +26,7 @@ export default function Home() {
   const [mode, setMode] = useState<Mode>("mock");
   const [ack, setAck] = useState(false);
   const [logo, setLogo] = useState<string | null>(null);
-  const [adminToken, setAdminToken] = useState("");
+  const [accessCode, setAccessCode] = useState("");
   const [metaUri, setMetaUri] = useState("");
   const [metaMsg, setMetaMsg] = useState("");
   const submitterRef = useRef<Submitter | null>(null);
@@ -80,7 +80,7 @@ export default function Home() {
     try {
       const res = await fetch("/api/metadata", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-admin-token": adminToken },
+        headers: { "content-type": "application/json", "x-access-code": accessCode },
         body: JSON.stringify({ name: token.name, symbol: token.symbol, description: token.description, logo }),
       });
       const json = await res.json().catch(() => ({}));
@@ -234,8 +234,8 @@ export default function Home() {
             <input type="file" accept="image/*" onChange={(e) => onLogo(e.target.files?.[0])} />
           </label>
           {logo && <img src={logo} alt="Coin preview" width={64} height={64} style={{ borderRadius: 8, marginBottom: 10 }} />}
-          <label>Admin token (only if the server requires one)
-            <input type="password" value={adminToken} onChange={(e) => setAdminToken(e.target.value)} />
+          <label>Access code (only if the server requires one)
+            <input type="password" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
           </label>
           <button className="secondary" onClick={saveMetadata} disabled={!logo || !token.name || !token.symbol}>
             Save metadata

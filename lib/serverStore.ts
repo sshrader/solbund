@@ -16,22 +16,22 @@ export function dirs() {
   return { data, meta, img };
 }
 
-// Gate for routes that cost money or hold data (metadata uploads, mainnet sends). There is no separate
-// access code: on a devnet server these are open (and rate limited); when mainnet is allowed on this
-// server (ALLOW_MAINNET=true) they need the ADMIN_TOKEN, and refuse everything if none is set.
-export function accessOk(req: Request): boolean {
-  if (process.env.ALLOW_MAINNET !== "true") return true;
-  return adminOk(req);
+// Strict check of the shared ACCESS_CODE (x-access-code header). Fails closed: with no ACCESS_CODE set
+// nothing matches. Used for the bundler and, on a mainnet server, for sends through /api/rpc.
+export function codeOk(req: Request): boolean {
+  const code = (process.env.ACCESS_CODE ?? "").trim();
+  if (!code) return false;
+  const given = (req.headers.get("x-access-code") ?? "").trim();
+  const a = crypto.createHash("sha256").update(given).digest();
+  const b = crypto.createHash("sha256").update(code).digest();
+  return crypto.timingSafeEqual(a, b);
 }
 
-// Operator-only features (the bundler). Fails closed: with no ADMIN_TOKEN set, nobody is admin.
-export function adminOk(req: Request): boolean {
-  const token = (process.env.ADMIN_TOKEN ?? "").trim();
-  if (!token) return false;
-  const given = (req.headers.get("x-admin-token") ?? "").trim();
-  const a = crypto.createHash("sha256").update(given).digest();
-  const b = crypto.createHash("sha256").update(token).digest();
-  return crypto.timingSafeEqual(a, b);
+// Gate for metadata uploads. Open on a devnet server with no ACCESS_CODE (rate limited); when mainnet is
+// allowed (ALLOW_MAINNET=true) or a code is set, the code is required.
+export function accessOk(req: Request): boolean {
+  if (!(process.env.ACCESS_CODE ?? "").trim() && process.env.ALLOW_MAINNET !== "true") return true;
+  return codeOk(req);
 }
 
 const hits = new Map<string, number[]>();
