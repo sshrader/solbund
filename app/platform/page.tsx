@@ -34,9 +34,9 @@ export default function PlatformPage() {
     (async () => {
       try {
         const { fetchCpmmConfigs } = await import("@/lib/launchlab/platform");
-        const list = await fetchCpmmConfigs();
+        const list: { id: string; rate: number }[] = await fetchCpmmConfigs();
         setConfigs(list);
-        setCpConfigId((list.find((c) => Math.abs(c.rate - 0.0025) < 1e-9) ?? list[0]).id);
+        setCpConfigId((list.find((c: { id: string; rate: number }) => Math.abs(c.rate - 0.0025) < 1e-9) ?? list[0]).id);
       } catch {
         note("Could not load the pool fee tiers; paste a CPMM config id below.");
       }
