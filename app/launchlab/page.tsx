@@ -120,7 +120,7 @@ export default function LaunchLabPage() {
     <>
       <header>
         <h1>solbund · LaunchLab ({CL.label})</h1>
-        <a href="/" style={{ color: "var(--accent)" }}>← launcher</a>
+        <span><a href="/fees" style={{ color: "var(--accent)", marginRight: 12 }}>Fees</a><a href="/" style={{ color: "var(--accent)" }}>← launcher</a></span>
       </header>
       <main>
         <section className="panel">
