@@ -73,9 +73,10 @@ function Coin() {
                 creator. They are not independent buyers, so their purchases are not outside demand
                 for this token.
               </p>
-              <div className="stats">
+              <div className="stats" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
                 <div className="stat"><b>{report.creatorPct.toFixed(1)}%</b><span>creator</span></div>
                 <div className="stat"><b>{report.bundlePct.toFixed(1)}%</b><span>launch bundle wallets</span></div>
+                <div className="stat"><b>{report.programPct.toFixed(1)}%</b><span>held by a program (curve or pool)</span></div>
                 <div className="stat"><b>{(report.otherTopPct + report.outsideTopPct).toFixed(1)}%</b><span>everyone else</span></div>
               </div>
               <p className="note">
