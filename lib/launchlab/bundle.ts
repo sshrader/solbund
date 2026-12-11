@@ -89,7 +89,7 @@ async function sendLegacy(conn, tx, kp) {
   return sendAndPoll(conn, tx.serialize(), latest.lastValidBlockHeight);
 }
 
-const loadRaydium = (conn, kp) =>
+export const loadRaydium = (conn, kp) =>
   Raydium.load({
     connection: conn,
     owner: kp,

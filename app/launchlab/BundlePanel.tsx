@@ -14,7 +14,7 @@ const STORE = "solbund:ll-wallets";
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 type Row = { address: string; sol: number; raw: string; decimals: number };
 
-export default function BundlePanel({ provider, user, mint: launched, accessCode = "", locked = false, bare = false }: { provider: any; user: string; mint: string; accessCode?: string; locked?: boolean; bare?: boolean }) {
+export default function BundlePanel({ provider, user, mint: launched, accessCode = "", locked = false, bare = false, kps: kpsIn, setKps: setKpsIn }: { provider: any; user: string; mint: string; accessCode?: string; locked?: boolean; bare?: boolean; kps?: Keypair[]; setKps?: (k: Keypair[]) => void }) {
   const [mintIn, setMintIn] = useState("");
   const [count, setCount] = useState(3);
   const [solEach, setSolEach] = useState(0.05);
@@ -25,7 +25,10 @@ export default function BundlePanel({ provider, user, mint: launched, accessCode
   const clampSol = (n: number, c = count) => Math.max(0.03, Math.min(CL.maxBundleSol / c, n || 0.03));
   const [exported, setExported] = useState(false);
   const mainnet = LL_CLUSTER === "mainnet";
-  const [kps, setKps] = useState<Keypair[]>([]);
+  // The wallets can be owned by the page (so the Launch section can use them) or by this panel.
+  const [ownKps, setOwnKps] = useState<Keypair[]>([]);
+  const kps = kpsIn ?? ownKps;
+  const setKps = setKpsIn ?? setOwnKps;
   const [rows, setRows] = useState<Row[]>([]);
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);

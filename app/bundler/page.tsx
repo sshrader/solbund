@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
+import { Keypair } from "@solana/web3.js";
 import { CL } from "@/lib/cluster";
 
 // Anyone can open this page and see how the bundler works. Actions that fund, buy, sell or send are
@@ -9,6 +10,7 @@ import { CL } from "@/lib/cluster";
 // still listed on every coin's public coin page. Styled like the launcher (the .deploy card).
 
 const BundlePanel = dynamic(() => import("../launchlab/BundlePanel"), { ssr: false });
+const BundlerLaunch = dynamic(() => import("../launchlab/BundlerLaunch"), { ssr: false });
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
 export default function BundlerPage() {
@@ -17,6 +19,8 @@ export default function BundlerPage() {
   const [error, setError] = useState("");
   const [provider, setProvider] = useState<any>(null);
   const [user, setUser] = useState("");
+  const [kps, setKps] = useState<Keypair[]>([]);
+  const [mint, setMint] = useState("");
 
   async function verify() {
     setError("");
@@ -72,7 +76,8 @@ export default function BundlerPage() {
         </div>
         {error && <p className="note" style={{ color: "var(--warn)" }}>⚠ {error}</p>}
 
-        <BundlePanel provider={provider} user={user} mint="" accessCode={code} locked={!unlocked} bare />
+        <BundlePanel provider={provider} user={user} mint={mint} accessCode={code} locked={!unlocked} bare kps={kps} setKps={setKps} />
+        <BundlerLaunch provider={provider} user={user} kps={kps} accessCode={code} locked={!unlocked} onLaunched={setMint} />
       </div>
     </div>
   );

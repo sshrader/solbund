@@ -21,6 +21,9 @@ export type ClusterInfo = {
   maxWallets: number;
   maxCreatorSidePct: number; // stop buying once creator-side wallets hold this share of supply
   persistKeys: boolean; // keep generated keys in sessionStorage (devnet only)
+  jito: boolean; // a Jito block engine exists for this cluster (not devnet)
+  maxAtomicSol: number; // same-slot launch: your first buy plus every bundle wallet's buy, in total
+  tipLamports: number; // Jito tip for the same-slot bundle
   real: boolean; // real money
 };
 
@@ -35,6 +38,9 @@ export const CLUSTERS: Record<LLCluster, ClusterInfo> = {
     maxWallets: 5,
     maxCreatorSidePct: 100,
     persistKeys: true,
+    jito: false,
+    maxAtomicSol: 0,
+    tipLamports: 0,
     real: false,
   },
   mainnet: {
@@ -47,6 +53,9 @@ export const CLUSTERS: Record<LLCluster, ClusterInfo> = {
     maxWallets: 3,
     maxCreatorSidePct: 5,
     persistKeys: false,
+    jito: true,
+    maxAtomicSol: 1,
+    tipLamports: 50_000,
     real: true,
   },
 };
