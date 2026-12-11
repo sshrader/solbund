@@ -60,7 +60,7 @@ export async function claimCreatorFees(conn, wallet, user, note) {
     blockhashCommitment: "confirmed",
     ...(LL_CLUSTER === "devnet" ? { urlConfigs: DEV_API_URLS } : {}),
   });
-  const out = await raydium.launchpad.claimCreatorFee({ mintB: NATIVE_MINT, txVersion: TxVersion.V0 });
+  const out = await raydium.launchpad.claimCreatorFee({ programId: new PublicKey(CL.program), mintB: NATIVE_MINT, txVersion: TxVersion.V0 });
   const txs = out.transactions ?? (out.transaction ? [out.transaction] : []);
   if (!txs.length) throw new Error("The SDK did not return a claim transaction. There may be nothing to claim.");
   for (const tx of txs) {
