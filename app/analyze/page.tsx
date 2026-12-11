@@ -44,7 +44,7 @@ export default function AnalyzePage() {
     <>
       <header>
         <h1>solbund · analyze</h1>
-        <a href="/" style={{ color: "var(--accent)" }}>← back to launcher</a>
+        <a href="/" style={{ color: "var(--accent)" }}>← LaunchLab</a>
       </header>
       <main>
         <section className="panel wide">

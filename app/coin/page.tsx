@@ -46,7 +46,7 @@ function Coin() {
     <>
       <header>
         <h1>solbund · coin</h1>
-        <a href="/" style={{ color: "var(--accent)" }}>← launcher</a>
+        <a href="/" style={{ color: "var(--accent)" }}>← LaunchLab</a>
       </header>
       <main>
         <section className="panel wide">

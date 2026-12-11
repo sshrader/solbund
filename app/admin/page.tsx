@@ -46,7 +46,7 @@ export default function AdminPage() {
     <>
       <header>
         <h1>solbund · admin ({CL.label})</h1>
-        <a href="/launchlab" style={{ color: "var(--accent)" }}>← LaunchLab</a>
+        <a href="/" style={{ color: "var(--accent)" }}>← LaunchLab</a>
       </header>
       <main>
         {!ok ? (

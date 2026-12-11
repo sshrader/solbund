@@ -59,7 +59,7 @@ export default function FeesPage() {
     <>
       <header>
         <h1>solbund · fees ({CL.label})</h1>
-        <a href="/launchlab" style={{ color: "var(--accent)" }}>← LaunchLab</a>
+        <a href="/" style={{ color: "var(--accent)" }}>← LaunchLab</a>
       </header>
       <main>
         <section className="panel wide">
