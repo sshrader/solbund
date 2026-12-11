@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Keypair } from "@solana/web3.js";
 import bs58 from "bs58";
 import { CL, LL_CLUSTER, explorerAddr, makeConn } from "@/lib/cluster";
+import Hero from "./Hero";
 
 // LaunchLab launcher (devnet unless this deployment is explicitly set to mainnet, see lib/cluster.ts). Your own Phantom wallet is the creator and signs everything;
 // the app never holds a key. Metadata is hosted by this site (/api/metadata).
@@ -140,10 +141,8 @@ export default function LaunchLabPage() {
 
   return (
     <>
-      <header>
-        <h1>solbund</h1>
-      </header>
-      <div className="deploy-wrap">
+      <Hero />
+      <div className="deploy-wrap" id="launch">
         <div className="deploy">
           <div className="top">
             <h2 className="title">Token Deploy</h2>
