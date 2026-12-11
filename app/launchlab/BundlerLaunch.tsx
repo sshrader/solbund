@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Keypair } from "@solana/web3.js";
 import bs58 from "bs58";
-import { CL, LL_CLUSTER, explorerAddr, makeConn } from "@/lib/cluster";
+import { CL, LL_CLUSTER, explorerAddr, gmgnUrl, makeConn } from "@/lib/cluster";
 
 // Launch a coin from the Bundler page: your wallet is the creator (and makes the first buy), and the bundle
 // wallets below buy too. Two modes:
@@ -34,6 +34,7 @@ export default function BundlerLaunch({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [mint, setMint] = useState("");
+  const [openGmgn, setOpenGmgn] = useState(false);
 
   let mintKey: Keypair | undefined;
   let mintErr = "";
@@ -73,6 +74,12 @@ export default function BundlerLaunch({
   }
 
   async function run() {
+    // Open the GMGN tab now (a tab opened after the awaits would be blocked as a popup).
+    let tab: Window | null = null;
+    if (mainnet && openGmgn) {
+      tab = window.open("about:blank", "_blank");
+      if (tab) tab.opener = null;
+    }
     setBusy(true);
     setError("");
     setSteps([]);
@@ -127,7 +134,9 @@ export default function BundlerLaunch({
       }
       setMint(launchedMint);
       onLaunched(launchedMint);
+      if (tab) tab.location.href = gmgnUrl(launchedMint);
     } catch (e) {
+      tab?.close();
       setError((e as Error).message);
     }
     setBusy(false);
@@ -211,6 +220,12 @@ export default function BundlerLaunch({
         {mintErr && <p className="note" style={{ color: "var(--warn)" }}>⚠ {mintErr}</p>}
       </details>
 
+      {mainnet && (
+        <label className="ack">
+          <input type="checkbox" checked={openGmgn} onChange={(e) => setOpenGmgn(e.target.checked)} />
+          <span>Open the coin on GMGN in a new tab after it launches</span>
+        </label>
+      )}
       <label className="ack">
         <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
         <span>
@@ -249,6 +264,7 @@ export default function BundlerLaunch({
           Mint <code style={{ wordBreak: "break-all" }}>{mint}</code> ·{" "}
           <a href={`/coin?mint=${mint}&cluster=${mainnet ? "mainnet" : "devnet"}`}>coin page</a> ·{" "}
           <a href={explorerAddr(mint)} target="_blank" rel="noreferrer">Explorer</a>
+          {mainnet && <> · <a href={gmgnUrl(mint)} target="_blank" rel="noreferrer">Open on GMGN</a></>}
         </p>
       )}
     </div>

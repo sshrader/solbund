@@ -62,6 +62,9 @@ export const CLUSTERS: Record<LLCluster, ClusterInfo> = {
 
 export const CL = CLUSTERS[LL_CLUSTER];
 
+// GMGN only lists mainnet coins.
+export const gmgnUrl = (mint: string) => "https://gmgn.ai/sol/token/" + mint;
+
 export const explorerAddr = (a: string, c: LLCluster = LL_CLUSTER) =>
   "https://explorer.solana.com/address/" + a + (CLUSTERS[c].explorer ? "?cluster=" + CLUSTERS[c].explorer : "");
 export const explorerSig = (s: string, c: LLCluster = LL_CLUSTER) =>

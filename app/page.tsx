@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Keypair } from "@solana/web3.js";
 import bs58 from "bs58";
-import { CL, LL_CLUSTER, explorerAddr, makeConn } from "@/lib/cluster";
+import { CL, LL_CLUSTER, explorerAddr, gmgnUrl, makeConn } from "@/lib/cluster";
 import Hero from "./Hero";
 
 // LaunchLab launcher (devnet unless this deployment is explicitly set to mainnet, see lib/cluster.ts). Your own Phantom wallet is the creator and signs everything;
@@ -26,6 +26,7 @@ export default function LaunchLabPage() {
   const [buySol, setBuySol] = useState(LL_CLUSTER === "mainnet" ? 0.05 : 0.1);
   const [confirmText, setConfirmText] = useState("");
   const [mintSecret, setMintSecret] = useState("");
+  const [openGmgn, setOpenGmgn] = useState(false);
 
   // Optional vanity mint: a base58 secret key or a JSON byte array, as written by solana-keygen grind.
   let mintKey: Keypair | undefined;
@@ -80,6 +81,12 @@ export default function LaunchLabPage() {
   }
 
   async function launch() {
+    // A tab opened later (after the awaits) would be blocked as a popup, so open a blank one now.
+    let tab: Window | null = null;
+    if (LL_CLUSTER === "mainnet" && openGmgn) {
+      tab = window.open("about:blank", "_blank");
+      if (tab) tab.opener = null;
+    }
     setBusy(true);
     setError("");
     setResult(null);
@@ -123,7 +130,12 @@ export default function LaunchLabPage() {
         step
       );
       setResult(out);
+      if (tab) {
+        if (out.signature) tab.location.href = gmgnUrl(out.mint);
+        else tab.close();
+      }
     } catch (e) {
+      tab?.close();
       setError((e as Error).message);
     }
     setBusy(false);
@@ -213,6 +225,12 @@ export default function LaunchLabPage() {
             )}
           </details>
 
+          {mainnet && (
+            <label className="ack">
+              <input type="checkbox" checked={openGmgn} onChange={(e) => setOpenGmgn(e.target.checked)} />
+              <span>Open the coin on GMGN in a new tab after it launches</span>
+            </label>
+          )}
           <label className="ack">
             <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
             <span>
@@ -254,6 +272,12 @@ export default function LaunchLabPage() {
               <a href={`/coin?mint=${result.mint}&cluster=${mainnet ? "mainnet" : "devnet"}`} style={{ color: "var(--accent)" }}>coin page</a>
               {" · "}
               <a href={explorerAddr(result.mint)} target="_blank" rel="noreferrer" style={{ color: "var(--accent)" }}>Explorer</a>
+              {mainnet && (
+                <>
+                  {" · "}
+                  <a href={gmgnUrl(result.mint)} target="_blank" rel="noreferrer" style={{ color: "var(--accent)" }}>Open on GMGN</a>
+                </>
+              )}
             </p>
           )}
         </div>
