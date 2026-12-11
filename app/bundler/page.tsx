@@ -4,27 +4,28 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { CL } from "@/lib/cluster";
 
-// Operator-only tools: the bundle wallets. The token is checked by the server (ACCESS_CODE) before the
-// panel loads. This gates who can use the tool through this site; it does not hide anything on chain.
-// Bundle wallets are still listed on every coin's public coin page.
+// Anyone can open this page and see how the bundler works. Actions that fund, buy, sell or send are
+// locked until the access code is verified by the server (/api/bundler/check). Bundle wallets are
+// still listed on every coin's public coin page.
 
 const BundlePanel = dynamic(() => import("../launchlab/BundlePanel"), { ssr: false });
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
 export default function BundlerPage() {
-  const [token, setToken] = useState("");
-  const [ok, setOk] = useState(false);
+  const [code, setCode] = useState("");
+  const [unlocked, setUnlocked] = useState(false);
   const [error, setError] = useState("");
   const [provider, setProvider] = useState<any>(null);
   const [user, setUser] = useState("");
 
-  async function unlock() {
+  async function verify() {
     setError("");
-    const r = await fetch("/api/bundler/check", { method: "POST", headers: { "x-access-code": token } });
-    if (r.ok) setOk(true);
+    const r = await fetch("/api/bundler/check", { method: "POST", headers: { "x-access-code": code } });
+    if (r.ok) setUnlocked(true);
     else {
+      setUnlocked(false);
       const j = await r.json().catch(() => ({}));
-      setError(r.status === 429 ? "Too many tries. Wait a few minutes." : j.error || "Wrong token.");
+      setError(r.status === 429 ? "Too many tries. Wait a few minutes." : j.error || "Wrong access code.");
     }
   }
 
@@ -44,30 +45,29 @@ export default function BundlerPage() {
 
   return (
     <>
-      <header>
-        <h1>solbund · bundler ({CL.label})</h1>
-        <a href="/" style={{ color: "var(--accent)" }}>← LaunchLab</a>
-      </header>
+      <header><h1>Bundler ({CL.label})</h1></header>
       <main>
-        {!ok ? (
-          <section className="panel wide">
-            <h2>Access code</h2>
-            <label>Token
-              <input type="password" value={token} onChange={(e) => setToken(e.target.value)} onKeyDown={(e) => e.key === "Enter" && unlock()} />
+        <section className="panel wide">
+          <h2>Access</h2>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end" }}>
+            <button className="secondary" onClick={connect}>{user ? `Connected ${short(user)}` : "Connect Phantom"}</button>
+            <label style={{ margin: 0 }}>Access code
+              <input
+                type="password"
+                value={code}
+                onChange={(e) => { setCode(e.target.value); setUnlocked(false); }}
+                onKeyDown={(e) => e.key === "Enter" && verify()}
+              />
             </label>
-            <button onClick={unlock} disabled={!token}>Unlock</button>
-            {error && <p className="note" style={{ color: "var(--warn)" }}>⚠ {error}</p>}
-          </section>
-        ) : (
-          <>
-            <section className="panel wide">
-              <h2>Wallet</h2>
-              <button className="secondary" onClick={connect}>{user ? `Connected ${short(user)}` : "Connect Phantom"}</button>
-              {error && <p className="note" style={{ color: "var(--warn)" }}>⚠ {error}</p>}
-            </section>
-            <BundlePanel provider={provider} user={user} mint="" accessCode={token} />
-          </>
-        )}
+            <button onClick={verify} disabled={!code}>{unlocked ? "Unlocked ✓" : "Unlock"}</button>
+          </div>
+          {error && <p className="note" style={{ color: "var(--warn)" }}>⚠ {error}</p>}
+          <p className="note">
+            Everyone can see this page. Funding, buying, selling and sending need the access code. Every wallet funded here is
+            listed on the coin's public page.
+          </p>
+        </section>
+        <BundlePanel provider={provider} user={user} mint="" accessCode={code} locked={!unlocked} />
       </main>
     </>
   );

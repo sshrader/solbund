@@ -14,7 +14,7 @@ const STORE = "solbund:ll-wallets";
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 type Row = { address: string; sol: number; raw: string; decimals: number };
 
-export default function BundlePanel({ provider, user, mint: launched, accessCode = "" }: { provider: any; user: string; mint: string; accessCode?: string }) {
+export default function BundlePanel({ provider, user, mint: launched, accessCode = "", locked = false }: { provider: any; user: string; mint: string; accessCode?: string; locked?: boolean }) {
   const [mintIn, setMintIn] = useState("");
   const [count, setCount] = useState(3);
   const [solEach, setSolEach] = useState(0.05);
@@ -97,6 +97,10 @@ export default function BundlePanel({ provider, user, mint: launched, accessCode
 
   // Runs one action, logs it, and refreshes the balances afterwards.
   async function act(label: string, fn: () => Promise<unknown>) {
+    if (locked) {
+      note("✗ Enter the access code first.");
+      return;
+    }
     setBusy(true);
     note(label + "…");
     try {
@@ -180,9 +184,9 @@ export default function BundlePanel({ provider, user, mint: launched, accessCode
       }
     });
 
-  const btn = { disabled: busy || !kps.length || !mint || !provider };
+  const btn = { disabled: locked || busy || !kps.length || !mint || !provider };
   // Funding only moves SOL, so it works before the coin exists.
-  const fundBtn = { disabled: busy || !kps.length || !provider || (mainnet && !exported) };
+  const fundBtn = { disabled: locked || busy || !kps.length || !provider || (mainnet && !exported) };
 
   return (
     <section className="panel wide">
@@ -200,6 +204,7 @@ export default function BundlePanel({ provider, user, mint: launched, accessCode
           </label>
         </div>
       </div>
+      {locked && <p className="note" style={{ color: "var(--warn)" }}>Locked: enter the access code above to fund, buy, sell or send. You can still generate and export wallets.</p>}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
         <button className="secondary" onClick={generate} disabled={busy}>Generate wallets</button>
         <button className="secondary" onClick={exportKeys} disabled={!kps.length}>Export keys</button>
@@ -242,10 +247,10 @@ export default function BundlePanel({ provider, user, mint: launched, accessCode
                   <td>{r ? (r.sol / 1e9).toFixed(4) : "—"}</td>
                   <td>{r ? tokens.toLocaleString() : "—"}</td>
                   <td style={{ whiteSpace: "nowrap" }}>
-                    <button className="secondary" disabled={busy || !r || tokens === 0} onClick={() => sellOne(i, 50)}>Sell 50%</button>{" "}
-                    <button className="secondary" disabled={busy || !r || tokens === 0} onClick={() => sellOne(i, 100)}>Sell all</button>{" "}
-                    <button className="secondary" disabled={busy || !r || tokens === 0} onClick={() => sendTok(i)}>Send tokens home</button>{" "}
-                    <button className="secondary" disabled={busy || !r} onClick={() => retSol(i)}>Return SOL</button>
+                    <button className="secondary" disabled={locked || busy || !r || tokens === 0} onClick={() => sellOne(i, 50)}>Sell 50%</button>{" "}
+                    <button className="secondary" disabled={locked || busy || !r || tokens === 0} onClick={() => sellOne(i, 100)}>Sell all</button>{" "}
+                    <button className="secondary" disabled={locked || busy || !r || tokens === 0} onClick={() => sendTok(i)}>Send tokens home</button>{" "}
+                    <button className="secondary" disabled={locked || busy || !r} onClick={() => retSol(i)}>Return SOL</button>
                   </td>
                 </tr>
               );
