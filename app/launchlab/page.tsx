@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Keypair } from "@solana/web3.js";
+import bs58 from "bs58";
 import BundlePanel from "./BundlePanel";
 import { CL, LL_CLUSTER, explorerAddr, makeConn } from "@/lib/cluster";
 
@@ -21,6 +23,19 @@ export default function LaunchLabPage() {
   const [logo, setLogo] = useState<string | null>(null);
   const [buySol, setBuySol] = useState(LL_CLUSTER === "mainnet" ? 0.05 : 0.1);
   const [confirmText, setConfirmText] = useState("");
+  const [mintSecret, setMintSecret] = useState("");
+
+  // Optional vanity mint: a base58 secret key or a JSON byte array, as written by solana-keygen grind.
+  let mintKey: Keypair | undefined;
+  let mintErr = "";
+  if (mintSecret.trim()) {
+    try {
+      const t = mintSecret.trim();
+      mintKey = Keypair.fromSecretKey(t.startsWith("[") ? Uint8Array.from(JSON.parse(t)) : bs58.decode(t));
+    } catch {
+      mintErr = "That is not a valid keypair.";
+    }
+  }
   const [accessCode, setAccessCode] = useState("");
   const [ack, setAck] = useState(false);
   const [steps, setSteps] = useState<Step[]>([]);
@@ -101,6 +116,7 @@ export default function LaunchLabPage() {
           symbol,
           uri: md.uri,
           buySol,
+          mintKey,
         },
         step
       );
@@ -114,7 +130,7 @@ export default function LaunchLabPage() {
   const mainnet = LL_CLUSTER === "mainnet";
   // On mainnet the ticker has to be typed back before the launch button unlocks.
   const confirmed = !mainnet || confirmText.trim() === symbol;
-  const ready = !!provider && !!logo && !!name && !!symbol && ack && confirmed && !busy;
+  const ready = !!provider && !!logo && !!name && !!symbol && ack && confirmed && !busy && !mintErr;
 
   return (
     <>
@@ -179,6 +195,11 @@ export default function LaunchLabPage() {
               onChange={(e) => setBuySol(Math.max(0, Math.min(CL.maxFirstBuySol, Number(e.target.value))))}
             />
           </label>
+          <label>Custom mint keypair (optional, for a vanity address; leave blank for a random one)
+            <input type="password" value={mintSecret} onChange={(e) => setMintSecret(e.target.value)} placeholder="base58 secret key or [12,34,…] from solana-keygen grind" />
+          </label>
+          {mintKey && <p className="note">The coin will launch at <code style={{ wordBreak: "break-all" }}>{mintKey.publicKey.toBase58()}</code></p>}
+          {mintErr && <p className="note" style={{ color: "var(--warn)" }}>⚠ {mintErr}</p>}
           <label>Access code {mainnet ? "(required on mainnet)" : "(only if the server requires one)"}
             <input type="password" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} />
           </label>

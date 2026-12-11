@@ -27,7 +27,7 @@ const MAINNET_GENESIS = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
 const COST_PER_COIN = 0.03; // rough rent and network fees for one launch, in SOL
 
 // step(label) returns done(status, detail, href). Returns { mint, signature, atomic, error, buyError }.
-export async function launchCoin({ conn, wallet, user, name, symbol, uri, buySol }, step) {
+export async function launchCoin({ conn, wallet, user, name, symbol, uri, buySol, mintKey }, step) {
   const userKey = new PublicKey(user);
   const program = new PublicKey(LL_PROGRAM);
   const platformKey = new PublicKey(LL_PLATFORM);
@@ -65,7 +65,9 @@ export async function launchCoin({ conn, wallet, user, name, symbol, uri, buySol
     ...(LL_CLUSTER === "devnet" ? { urlConfigs: DEV_API_URLS } : {}),
   });
 
-  const mint = Keypair.generate();
+  // A vanity keypair can be supplied; otherwise the coin gets a random address.
+  const mint = mintKey || Keypair.generate();
+  if (mintKey && (await conn.getAccountInfo(mint.publicKey))) throw new Error("That mint address is already in use. Pick another keypair.");
   const lamports = new BN(Math.round(buySol * LAMPORTS_PER_SOL));
   let txs;
   await phase(step, "Build $" + symbol, async (done) => {
