@@ -21,7 +21,12 @@ export default function AnalyzePage() {
     setError("");
     setResult(null);
     try {
-      const conn = new Connection(rpc.trim() || clusterApiUrl(cluster), "confirmed");
+      const conn = new Connection(
+        rpc.trim() ||
+          (cluster === "devnet" ? process.env.NEXT_PUBLIC_RPC_URL : undefined) ||
+          clusterApiUrl(cluster),
+        "confirmed"
+      );
       setResult(await analyzeMint(conn, mint, { onProgress: setProgress }));
     } catch (e) {
       setError((e as Error).message);

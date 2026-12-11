@@ -21,7 +21,9 @@ function Coin() {
     (async () => {
       try {
         const conn = new Connection(
-          process.env.NEXT_PUBLIC_ANALYSIS_RPC_URL || clusterApiUrl(cluster),
+          process.env.NEXT_PUBLIC_ANALYSIS_RPC_URL ||
+            (cluster === "devnet" ? process.env.NEXT_PUBLIC_RPC_URL : undefined) ||
+            clusterApiUrl(cluster),
           "confirmed"
         );
         setReport(await buildCoinReport(conn, mint, setProgress));
