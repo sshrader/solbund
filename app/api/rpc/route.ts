@@ -38,6 +38,9 @@ const READ = new Set([
   "getVersion",
 ]);
 const WRITE = new Set(["sendTransaction", "simulateTransaction"]);
+// getProgramAccounts is heavy, so it needs the access code, may only target the LaunchLab program, and must carry
+// filters. Claiming platform fees needs it to find every coin on the platform.
+const LAUNCHLAB_MAINNET = "LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj";
 
 type Call = { jsonrpc?: string; id?: unknown; method?: string; params?: unknown };
 
@@ -66,6 +69,13 @@ export async function POST(req: Request) {
     if (!c || typeof c.method !== "string" || !Array.isArray(c.params ?? [])) return fail("Bad request.", 400);
     if (WRITE.has(c.method)) {
       if (!authed) return fail("Access code required.", 401);
+      writes++;
+    } else if (c.method === "getProgramAccounts") {
+      if (!authed) return fail("Access code required.", 401);
+      const p = (c.params ?? []) as unknown[];
+      const opts = (p[1] ?? {}) as { filters?: unknown[] };
+      if (p[0] !== LAUNCHLAB_MAINNET || !Array.isArray(opts.filters) || !opts.filters.length)
+        return fail("getProgramAccounts is only allowed for the LaunchLab program, with filters.", 403);
       writes++;
     } else if (!READ.has(c.method)) {
       return fail("Method not allowed: " + c.method, 403);
