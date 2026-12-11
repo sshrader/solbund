@@ -16,7 +16,7 @@ import { LaunchpadConfig, PlatformConfig, Raydium, TxVersion, getPdaLaunchpadCon
 import BN from "bn.js";
 import bs58 from "bs58";
 import { CL, LL_CLUSTER } from "../cluster";
-import { checkLaunchTx } from "./guard";
+import { checkBuyTx, checkLaunchTx } from "./guard";
 import { creatorSidePct, loadRaydium } from "./bundle";
 import { explorerTx, message, phase, signInTime, wait } from "./send";
 
@@ -115,6 +115,7 @@ export async function launchBundled({ conn, wallet, user, kps, name, symbol, uri
   });
 
   const buyTxs = [];
+  const buySigners = [];
   await phase(step, "Build each wallet's buy", async (done) => {
     for (const [i, kp] of kps.entries()) {
       const r = await loadRaydium(conn, kp);
@@ -134,8 +135,9 @@ export async function launchBundled({ conn, wallet, user, kps, name, symbol, uri
       const tx = b.transaction || (b.transactions && b.transactions[0]);
       if (!tx) throw new Error("The SDK did not return a buy transaction for wallet " + (i + 1) + ".");
       // Same check as the launch: only this wallet signs, and it only buys this coin on this platform.
-      await checkLaunchTx(conn, tx, { user: kp.publicKey, mint: mint.publicKey, program, platform: platformKey, lamports: buyLamports, first: false });
+      await checkBuyTx(conn, tx, { wallet: kp.publicKey, mint: mint.publicKey, program, platform: platformKey, lamports: buyLamports });
       buyTxs.push(tx);
+      buySigners.push(b.signers || []);
     }
     done("ok", n + " buy transaction(s), checked");
   });
@@ -168,7 +170,7 @@ export async function launchBundled({ conn, wallet, user, kps, name, symbol, uri
     launchSigned = approved.signed[0];
     const signers = launchSigned.message.staticAccountKeys.slice(0, launchSigned.message.header.numRequiredSignatures);
     if (signers.some((k) => k.equals(mint.publicKey))) launchSigned.sign([mint]);
-    buyTxs.forEach((t, i) => t.sign([kps[i]]));
+    buyTxs.forEach((t, i) => t.sign([kps[i], ...buySigners[i]]));
     tipTx.sign(kps[0]);
     done("ok", "approved and signed");
   });
