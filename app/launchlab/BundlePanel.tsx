@@ -18,6 +18,11 @@ export default function BundlePanel({ provider, user, mint: launched, accessCode
   const [mintIn, setMintIn] = useState("");
   const [count, setCount] = useState(3);
   const [solEach, setSolEach] = useState(0.05);
+  // The boxes hold what you type; limits are applied to the numbers, and the text is tidied when you leave the box.
+  const [countText, setCountText] = useState("3");
+  const [solText, setSolText] = useState("0.05");
+  const clampCount = (n: number) => Math.max(1, Math.min(CL.maxWallets, Math.floor(n) || 1));
+  const clampSol = (n: number, c = count) => Math.max(0.03, Math.min(CL.maxBundleSol / c, n || 0.03));
   const [exported, setExported] = useState(false);
   const mainnet = LL_CLUSTER === "mainnet";
   const [kps, setKps] = useState<Keypair[]>([]);
@@ -197,10 +202,45 @@ export default function BundlePanel({ provider, user, mint: launched, accessCode
         </label>
         <div className="row">
           <label>Wallets (1 to {CL.maxWallets})
-            <input type="number" min={1} max={CL.maxWallets} value={count} onChange={(e) => setCount(Math.max(1, Math.min(CL.maxWallets, Number(e.target.value))))} />
+            <input
+              type="text"
+              inputMode="numeric"
+              value={countText}
+              onChange={(e) => {
+                setCountText(e.target.value);
+                const n = Number(e.target.value);
+                if (e.target.value.trim() && Number.isFinite(n)) {
+                  const c = clampCount(n);
+                  setCount(c);
+                  setSolEach((v) => Math.min(v, clampSol(v, c)));
+                }
+              }}
+              onBlur={() => {
+                const c = clampCount(Number(countText));
+                setCount(c);
+                setCountText(String(c));
+                const v = clampSol(solEach, c);
+                setSolEach(v);
+                setSolText(String(+v.toFixed(4)));
+              }}
+            />
           </label>
           <label>SOL each (max {CL.maxBundleSol} total)
-            <input type="number" step={0.01} min={0.03} value={solEach} onChange={(e) => setSolEach(Math.max(0.03, Math.min(CL.maxBundleSol / count, Number(e.target.value))))} />
+            <input
+              type="text"
+              inputMode="decimal"
+              value={solText}
+              onChange={(e) => {
+                setSolText(e.target.value);
+                const n = Number(e.target.value);
+                if (e.target.value.trim() && Number.isFinite(n)) setSolEach(clampSol(n));
+              }}
+              onBlur={() => {
+                const v = clampSol(Number(solText));
+                setSolEach(v);
+                setSolText(String(+v.toFixed(4)));
+              }}
+            />
           </label>
         </div>
       </div>
