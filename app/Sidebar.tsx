@@ -7,6 +7,7 @@ const ITEMS = [
   { href: "/", label: "Launch", icon: "↗" },
   { href: "/bundler", label: "Bundler", icon: "⧉" },
   { href: "/fees", label: "Claim fees", icon: "↓" },
+  { href: "/platform", label: "Platform", icon: "◇" },
   { href: "/analyze", label: "Analyze a mint", icon: "⌕" },
   { href: "/how", label: "How it works", icon: "?" },
   { href: "/test", label: "Test launcher", icon: "⚙" },

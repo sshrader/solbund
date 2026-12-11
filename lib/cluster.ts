@@ -60,7 +60,12 @@ export const CLUSTERS: Record<LLCluster, ClusterInfo> = {
   },
 };
 
-export const CL = CLUSTERS[LL_CLUSTER];
+// NEXT_PUBLIC_PLATFORM_ID points the launcher at your own LaunchLab platform (made on the Platform page)
+// instead of Raydium's default one. It applies to whichever cluster this deployment runs on.
+export const CL: ClusterInfo = {
+  ...CLUSTERS[LL_CLUSTER],
+  platform: (process.env.NEXT_PUBLIC_PLATFORM_ID ?? "").trim() || CLUSTERS[LL_CLUSTER].platform,
+};
 
 // GMGN only lists mainnet coins.
 export const gmgnUrl = (mint: string) => "https://gmgn.ai/sol/token/" + mint;
