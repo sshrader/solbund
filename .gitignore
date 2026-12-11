@@ -8,3 +8,4 @@ out
 next-env.d.ts
 *.tsbuildinfo
 solbund-wallets-*.json
+data/
