@@ -6,7 +6,7 @@ import { CL } from "@/lib/cluster";
 
 // Anyone can open this page and see how the bundler works. Actions that fund, buy, sell or send are
 // locked until the access code is verified by the server (/api/bundler/check). Bundle wallets are
-// still listed on every coin's public coin page.
+// still listed on every coin's public coin page. Styled like the launcher (the .deploy card).
 
 const BundlePanel = dynamic(() => import("../launchlab/BundlePanel"), { ssr: false });
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
@@ -44,31 +44,36 @@ export default function BundlerPage() {
   }
 
   return (
-    <>
-      <header><h1>Bundler ({CL.label})</h1></header>
-      <main>
-        <section className="panel wide">
-          <h2>Access</h2>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end" }}>
-            <button className="secondary" onClick={connect}>{user ? `Connected ${short(user)}` : "Connect Phantom"}</button>
-            <label style={{ margin: 0 }}>Access code
-              <input
-                type="password"
-                value={code}
-                onChange={(e) => { setCode(e.target.value); setUnlocked(false); }}
-                onKeyDown={(e) => e.key === "Enter" && verify()}
-              />
-            </label>
-            <button onClick={verify} disabled={!code}>{unlocked ? "Unlocked ✓" : "Unlock"}</button>
-          </div>
-          {error && <p className="note" style={{ color: "var(--warn)" }}>⚠ {error}</p>}
-          <p className="note">
-            Everyone can see this page. Funding, buying, selling and sending need the access code. Every wallet funded here is
-            listed on the coin's public page.
-          </p>
-        </section>
-        <BundlePanel provider={provider} user={user} mint="" accessCode={code} locked={!unlocked} />
-      </main>
-    </>
+    <div className="deploy-wrap" style={{ maxWidth: 760 }}>
+      <div className="deploy">
+        <div className="top">
+          <h2 className="title">Bundler</h2>
+          <button className="chip" onClick={connect} style={{ cursor: "pointer" }}>
+            {user ? short(user) : "Connect Phantom"}
+          </button>
+        </div>
+        <p className="note" style={{ marginTop: 0 }}>
+          {CL.label} · Everyone can see this page. Funding, buying, selling and sending need the access code. Every wallet
+          funded here is listed on the coin's public page.
+        </p>
+
+        <div className="lbl"><span>Access code</span><span>{unlocked ? "unlocked" : "locked"}</span></div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <input
+            type="password"
+            value={code}
+            onChange={(e) => { setCode(e.target.value); setUnlocked(false); }}
+            onKeyDown={(e) => e.key === "Enter" && verify()}
+            placeholder="Access code"
+          />
+          <button className="preset" onClick={verify} disabled={!code} style={{ padding: "0 18px" }}>
+            {unlocked ? "✓" : "Unlock"}
+          </button>
+        </div>
+        {error && <p className="note" style={{ color: "var(--warn)" }}>⚠ {error}</p>}
+
+        <BundlePanel provider={provider} user={user} mint="" accessCode={code} locked={!unlocked} bare />
+      </div>
+    </div>
   );
 }

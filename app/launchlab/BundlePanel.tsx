@@ -14,7 +14,7 @@ const STORE = "solbund:ll-wallets";
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 type Row = { address: string; sol: number; raw: string; decimals: number };
 
-export default function BundlePanel({ provider, user, mint: launched, accessCode = "", locked = false }: { provider: any; user: string; mint: string; accessCode?: string; locked?: boolean }) {
+export default function BundlePanel({ provider, user, mint: launched, accessCode = "", locked = false, bare = false }: { provider: any; user: string; mint: string; accessCode?: string; locked?: boolean; bare?: boolean }) {
   const [mintIn, setMintIn] = useState("");
   const [count, setCount] = useState(3);
   const [solEach, setSolEach] = useState(0.05);
@@ -189,8 +189,8 @@ export default function BundlePanel({ provider, user, mint: launched, accessCode
   const fundBtn = { disabled: locked || busy || !kps.length || !provider || (mainnet && !exported) };
 
   return (
-    <section className="panel wide">
-      <h2>4 · Bundle wallets (your own, disclosed on the coin page){mainnet ? " · MAINNET" : ""}</h2>
+    <section className={bare ? "bp" : "panel wide"}>
+      <h2>{bare ? "" : "4 · "}Bundle wallets (your own, disclosed on the coin page){mainnet ? " · MAINNET" : ""}</h2>
       <div className="row">
         <label>Coin mint (defaults to the coin you just launched; not needed to fund)
           <input value={mintIn} onChange={(e) => setMintIn(e.target.value)} placeholder={launched || "mint address"} />

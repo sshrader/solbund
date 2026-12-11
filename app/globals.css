@@ -106,3 +106,15 @@ ol.steps { padding-left: 20px; } ol.steps li { margin-bottom: 8px; }
   .side { width: 100%; height: auto; position: static; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; border-right: 0; border-bottom: 1px solid #1d1d1d; }
   .side .brand { padding: 4px 8px; } .side .links { flex-direction: row; flex-wrap: wrap; } .side .net { margin: 0 0 0 auto; }
 }
+
+/* Bundler panel inside the deploy card */
+.deploy .bp { margin-top: 8px; }
+.deploy .bp h2 { margin: 18px 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.deploy .bp label { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
+.deploy .bp label:has(input[type="checkbox"]) { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; color: var(--text); }
+.deploy button.secondary { background: #1b1b1b; border: 1px solid #2d2d2d; color: var(--text); border-radius: 10px; padding: 9px 14px; }
+.deploy button.secondary:not(:disabled):hover { border-color: #3a3a3a; }
+.deploy .bp > div > button:not(.secondary), .deploy .bp button:not(.secondary) { background: #1f6f4a; border-radius: 10px; }
+.deploy table { margin-top: 10px; }
+.deploy th, .deploy td { border-bottom: 1px solid #222; }
+.deploy ol.log { background: #0e0e0e; border: 1px solid #222; border-radius: 10px; padding: 10px 12px; max-height: 220px; overflow: auto; }
