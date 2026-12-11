@@ -19,9 +19,10 @@ export default function PlatformPage() {
   const [img, setImg] = useState("");
   const [feePct, setFeePct] = useState("0.5");
   const [creatorPct, setCreatorFeePct] = useState("0");
-  const [platformShare, setPlatformShare] = useState(40);
-  const [creatorShare, setCreatorShare] = useState(50);
-  const [burnShare, setBurnShare] = useState(10);
+  // Raydium now requires the creator share to be 0 (the program rejects anything else), so only platform and burn are set.
+  const [platformShare, setPlatformShare] = useState(90);
+  const creatorShare = 0;
+  const burnShare = 100 - platformShare;
   const [cpConfigId, setCpConfigId] = useState("");
   const [configs, setConfigs] = useState<{ id: string; rate: number }[]>([]);
   const [ack, setAck] = useState(false);
@@ -116,13 +117,12 @@ export default function PlatformPage() {
         </div>
         <p className="note">The platform fee goes to your wallet; the creator fee goes to each coin's creator. Both are paid by traders on top of Raydium's own fee, so keep them modest and visible.</p>
 
-        <div className="lbl"><span>When a coin graduates to a Raydium pool, its pool-fee share is split</span><span>{sum}% of 100</span></div>
-        <div className="grid2" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
+        <div className="lbl"><span>When a coin graduates to a Raydium pool, its locked liquidity is split</span><span>{sum}% of 100</span></div>
+        <div className="grid2" style={{ gridTemplateColumns: "1fr 1fr" }}>
           <label className="ack" style={{ display: "block" }}>Platform (you) %<input type="text" inputMode="numeric" value={platformShare} onChange={num("", setPlatformShare)} /></label>
-          <label className="ack" style={{ display: "block" }}>Creator %<input type="text" inputMode="numeric" value={creatorShare} onChange={num("", setCreatorShare)} /></label>
-          <label className="ack" style={{ display: "block" }}>Burned %<input type="text" inputMode="numeric" value={burnShare} onChange={num("", setBurnShare)} /></label>
+          <label className="ack" style={{ display: "block" }}>Burned % (the rest)<input type="text" value={burnShare} readOnly /></label>
         </div>
-        {sum !== 100 && <p className="note" style={{ color: "var(--warn)" }}>⚠ The three shares must add up to 100.</p>}
+        <p className="note">Raydium no longer gives the coin's creator a separate share at graduation, so the whole share is either yours or burned.</p>
 
         <div className="lbl"><span>Pool fee tier for graduated coins</span></div>
         <select value={cpConfigId} onChange={(e) => setCpConfigId(e.target.value)} style={{ width: "100%", padding: 10, background: "#0e0e0e", color: "var(--text)" }}>

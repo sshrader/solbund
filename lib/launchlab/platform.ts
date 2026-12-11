@@ -40,6 +40,7 @@ export async function createMyPlatform(conn, wallet, user, p, note) {
   if (p.feeRate < 0 || p.feeRate > MAX_FEE_RATE) throw new Error("The platform fee can be at most 5%.");
   if (p.creatorFeeRate < 0 || p.creatorFeeRate > MAX_CREATOR_FEE_RATE) throw new Error("The creator fee can be at most 0.5%.");
   const scales = [p.platformPct, p.creatorPct, p.burnPct];
+  if (p.creatorPct !== 0) throw new Error("Raydium requires the creator graduation share to be 0.");
   if (scales.reduce((a, b) => a + b, 0) !== 100) throw new Error("The three graduation shares must add up to 100%.");
   if (!p.name.trim()) throw new Error("Give the platform a name.");
 
