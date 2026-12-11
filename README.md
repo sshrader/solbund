@@ -44,7 +44,7 @@ The LaunchLab page can run on mainnet only when a deployment sets `NEXT_PUBLIC_M
 
 - All RPC goes through `/api/rpc`: a method allowlist, per-IP rate limits, the provider key kept on the
   server, and sends/simulations only with the access code. The public coin page uses its read-only tier.
-- Caps: first buy 0.1 SOL, bundle wallets 0.3 SOL in total and at most 3, and buys stop once the creator
+- Caps: first buy 1 SOL, bundle wallets 0.3 SOL in total and at most 3, and buys stop once the creator
   side holds 5% of the supply. Buys are manual (no auto-buy).
 - Bundle-wallet keys are never written to browser storage; funding stays locked until the keys are exported.
 - Launching needs the disclosure checkbox and typing the ticker. The coin page lists every creator-side wallet.
