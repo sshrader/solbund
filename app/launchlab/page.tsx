@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Keypair } from "@solana/web3.js";
 import bs58 from "bs58";
-import BundlePanel from "./BundlePanel";
 import { CL, LL_CLUSTER, explorerAddr, makeConn } from "@/lib/cluster";
 
 // LaunchLab launcher (devnet unless this deployment is explicitly set to mainnet, see lib/cluster.ts). Your own Phantom wallet is the creator and signs everything;
@@ -247,7 +246,6 @@ export default function LaunchLabPage() {
           )}
         </section>
 
-        <BundlePanel provider={provider} user={user} mint={result?.mint ?? ""} accessCode={accessCode} />
       </main>
     </>
   );

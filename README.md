@@ -50,3 +50,10 @@ The LaunchLab page can run on mainnet only when a deployment sets `NEXT_PUBLIC_M
 - Launching needs the disclosure checkbox and typing the ticker. The coin page lists every creator-side wallet.
 
 Use a fresh wallet with only what you can afford to lose. Keep devnet and mainnet as separate deployments.
+
+### Admin page (bundle wallets)
+
+The bundler lives at `/admin`, not on the public `/launchlab` page. Set `ADMIN_TOKEN` on the server; with it
+unset nobody can unlock the page. The token is checked server-side (`/api/admin/check`, rate limited), and on
+mainnet it also authorises `/api/rpc` sends. This controls who can use the tool through this site. It does not
+hide anything on chain: the coin page still lists every wallet funded by the creator.

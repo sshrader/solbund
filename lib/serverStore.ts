@@ -28,6 +28,16 @@ export function accessOk(req: Request): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
+// Operator-only features (the bundler). Fails closed: with no ADMIN_TOKEN set, nobody is admin.
+export function adminOk(req: Request): boolean {
+  const token = (process.env.ADMIN_TOKEN ?? "").trim();
+  if (!token) return false;
+  const given = req.headers.get("x-admin-token") ?? "";
+  const a = crypto.createHash("sha256").update(given).digest();
+  const b = crypto.createHash("sha256").update(token).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
 const hits = new Map<string, number[]>();
 export function limited(key: string, max: number, windowMs = 10 * 60_000): boolean {
   const now = Date.now();

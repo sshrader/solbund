@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { accessOk, clientIp, limited } from "@/lib/serverStore";
+import { accessOk, adminOk, clientIp, limited } from "@/lib/serverStore";
 
 // Server-side JSON-RPC proxy for MAINNET. The browser never sees the provider URL or key, and it
 // can only call a short list of methods. No private key ever reaches this server: the browser sends
@@ -59,7 +59,7 @@ export async function POST(req: Request) {
   const calls = Array.isArray(body) ? body : [body];
   if (!calls.length || calls.length > 10) return fail("Bad request.", 400);
 
-  const authed = accessOk(req);
+  const authed = accessOk(req) || adminOk(req);
   const ip = clientIp(req);
   let writes = 0;
   for (const c of calls) {

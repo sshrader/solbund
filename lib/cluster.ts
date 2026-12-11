@@ -60,11 +60,14 @@ export const explorerSig = (s: string, c: LLCluster = LL_CLUSTER) =>
 
 // Browser-side connection. On mainnet every call goes through this site's /api/rpc proxy, so the
 // provider key never reaches the browser; the access code rides along as a header.
-export function makeConn(accessCode = "", cluster: LLCluster = LL_CLUSTER): Connection {
+export function makeConn(accessCode = "", cluster: LLCluster = LL_CLUSTER, adminToken = ""): Connection {
   if (cluster === "mainnet")
     return new Connection(window.location.origin + "/api/rpc", {
       commitment: "confirmed",
-      httpHeaders: accessCode ? { "x-access-code": accessCode } : {},
+      httpHeaders: {
+        ...(accessCode ? { "x-access-code": accessCode } : {}),
+        ...(adminToken ? { "x-admin-token": adminToken } : {}),
+      },
     });
   return new Connection(process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com", "confirmed");
 }
