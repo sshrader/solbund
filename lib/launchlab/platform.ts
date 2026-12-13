@@ -6,7 +6,9 @@
 import { ComputeBudgetProgram, PublicKey, SystemProgram } from "@solana/web3.js";
 import { API_URLS, DEV_API_URLS, Raydium, TxVersion } from "@raydium-io/raydium-sdk-v2";
 import BN from "bn.js";
+import { ASSOCIATED_TOKEN_PROGRAM_ID, NATIVE_MINT, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import { CL, LL_CLUSTER } from "../cluster";
+import { vaultPair, withUpgradedVaults } from "./vaults";
 import { sendAndPoll, signInTime } from "./send";
 
 export const MAX_FEE_RATE = 50_000; // platform trade fee: out of 1,000,000, Raydium caps it at 500 bps (5%)
@@ -100,21 +102,69 @@ export async function createMyPlatform(conn, wallet, user, p, note) {
   return { platformId: platformId.toBase58(), existed: false, signature };
 }
 
-// Claims this wallet's platform fees from every coin on its platform. The wallet must be the platform's claim wallet.
+// Claims this wallet's platform fees. Fees now collect in the platform's own vault (one per quote token), which has
+// its own claim instruction (the SDK's claimVaultPlatformFee). The older "claim all" only finds fees still stored on
+// individual coins, so it is run afterwards for any that are left. The wallet must be the platform's claim wallet.
 export async function claimPlatformFees(conn, wallet, user, platformId, note) {
   const owner = new PublicKey(user);
+  const program = new PublicKey(CL.program);
+  const platform = new PublicKey(platformId);
   const raydium = await load(conn, owner);
-  const out = await raydium.launchpad.claimAllPlatformFee({
-    programId: new PublicKey(CL.program),
-    platformId: new PublicKey(platformId),
-    platformClaimFeeWallet: owner,
-    txVersion: TxVersion.V0,
-  });
-  const txs = out.transactions || (out.transaction ? [out.transaction] : []);
+  const txs = [];
+
+  // 1. The platform vault. Look at both address forms and claim from whichever one holds the SOL.
+  const pair = vaultPair.platform(program, platform, NATIVE_MINT);
+  const bal = async (k) => {
+    try {
+      return Number((await conn.getTokenAccountBalance(k)).value.amount);
+    } catch (e) {
+      return 0;
+    }
+  };
+  const [sdkBal, upBal] = [await bal(pair.sdk), await bal(pair.upgraded)];
+  if (sdkBal + upBal > 0) {
+    const fn = raydium.launchpad.claimVaultPlatformFee;
+    if (!fn) throw new Error("This version of the Raydium SDK cannot claim from the platform vault.");
+    note("Found " + ((sdkBal + upBal) / 1e9).toFixed(6) + " SOL in the platform vault.");
+    const out = await fn.call(raydium.launchpad, {
+      programId: program,
+      platformId: platform,
+      mintB: NATIVE_MINT,
+      claimFeeWallet: owner,
+      txVersion: TxVersion.V0,
+    });
+    let list = out.transactions ?? (out.transaction ? [out.transaction] : []);
+    // If the SOL sits at the newer address, point the claim at it (the SDK builds the older one).
+    if (sdkBal === 0 && upBal > 0) list = await Promise.all(list.map((t) => withUpgradedVaults(conn, t, program, [pair])));
+    txs.push(...list);
+  }
+
+  // 2. Fees still stored on individual coins.
+  try {
+    const out = await raydium.launchpad.claimAllPlatformFee({
+      programId: program,
+      platformId: platform,
+      platformClaimFeeWallet: owner,
+      txVersion: TxVersion.V0,
+    });
+    txs.push(...(out.transactions ?? (out.transaction ? [out.transaction] : [])));
+  } catch (e) {
+    note("(Per-coin fee check skipped: " + (e.message || e) + ")");
+  }
   if (!txs.length) throw new Error("There is nothing to claim.");
+
+  // Only this program, the system, token and compute-budget programs may be called, and only this wallet signs.
+  const allowed = [program, SystemProgram.programId, ComputeBudgetProgram.programId, TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID];
   for (const tx of txs) {
+    const keys = tx.message.staticAccountKeys;
+    const signers = keys.slice(0, tx.message.header.numRequiredSignatures);
+    if (signers.length !== 1 || !signers[0].equals(owner)) throw new Error("Refusing to sign: unexpected signers.");
+    for (const ix of tx.message.compiledInstructions) {
+      const id = keys[ix.programIdIndex];
+      if (!id || !allowed.some((a) => a.equals(id))) throw new Error("Refusing to sign: an unexpected program" + (id ? " (" + id.toBase58() + ")" : "") + ".");
+    }
     const sim = await conn.simulateTransaction(tx, { sigVerify: false, replaceRecentBlockhash: true });
-    if (sim.value.err) throw new Error("The network rejected the claim: " + JSON.stringify(sim.value.err));
+    if (sim.value.err) throw new Error("The network rejected the claim: " + JSON.stringify(sim.value.err) + " " + (sim.value.logs || []).slice(-3).join(" | "));
   }
   const { signed, latest } = await signInTime(
     conn,
