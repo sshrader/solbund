@@ -94,6 +94,7 @@ export default function FeesPage() {
                 <tr><td>Platform trade fee</td><td>{info.tradeFee}</td></tr>
                 <tr><td>Creator fee on the curve</td><td>{info.creatorFee}{info.creatorFeeOn ? "" : " (nothing to claim unless this is above 0)"}</td></tr>
                 <tr><td>Platform fee wallet (who claims the platform fee)</td><td>{info.feeWallet ? <code>{short(info.feeWallet)}</code> : "not found"}</td></tr>
+                <tr><td>Platform fees waiting in the platform vault</td><td>{(info.platformPendingLamports / 1e9).toFixed(6)} SOL</td></tr>
                 <tr><td>Your pending creator fees</td><td>{(info.pendingLamports / 1e9).toFixed(6)} SOL</td></tr>
               </tbody>
             </table>

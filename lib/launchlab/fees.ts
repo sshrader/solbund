@@ -37,7 +37,22 @@ export async function readFees(conn, user) {
       /* vault does not exist yet */
     }
   }
+  // Platform fees pile up in the platform's own vault (a wrapped-SOL token account). Both address forms are read.
+  const ppair = vaultPair.platform(program, platformKey, NATIVE_MINT);
+  let platformPending = 0;
+  let platformVault = "";
+  for (const v of [ppair.sdk, ppair.upgraded]) {
+    try {
+      const b = await conn.getTokenAccountBalance(v);
+      platformPending += Number(b.value.amount);
+      platformVault = platformVault || v.toBase58();
+    } catch (e) {
+      /* vault does not exist yet */
+    }
+  }
   return {
+    platformPendingLamports: platformPending,
+    platformVault,
     platform: CL.platform,
     tradeFee: pct(tradeFee),
     creatorFee: pct(creatorFee),
